@@ -7,15 +7,16 @@
 // 共有結合（semantic）層は共有される行が現れるまで作らない。
 // このカタログ自身の chrome 色は screen component トークンを参照する（1 消費者としての利用）。
 //
-// usage: node scripts/build-catalog.mjs [path/to/DESIGN.md] [path/to/catalog.html]
+// usage: node scripts/build-catalog.mjs [path/to/DESIGN.md] [path/to/catalog.html] [path/to/tokens.css]
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = process.argv[2] ? resolve(process.argv[2]) : resolve(ROOT, "DESIGN.md");
 const OUT = process.argv[3] ? resolve(process.argv[3]) : resolve(ROOT, "catalog.html");
+const TOKENS_OUT = process.argv[4] ? resolve(process.argv[4]) : resolve(ROOT, "examples/tokens.css");
 
 // ── フロントマター抽出 ────────────────────────────────────────────────
 const raw = readFileSync(SRC, "utf8");
@@ -252,6 +253,12 @@ const chromeVars = `    --color-background: var(--screen-background-color);
 const shadowVars = (dark) => Object.entries(shadows).map(([k, v]) =>
   dark ? `    --shadow-${k}: ${v.replace(/rgb\(0 0 0 \/ [\d.]+\)/, (mm) => mm.replace(/[\d.]+\)$/, "0.5)"))};`
        : `    --shadow-${k}: ${v};`).join("\n");
+const scaleVars = [
+  ...Object.entries(spacing).map(([k, v]) => `    --spacing-${k}: ${v};`),
+  ...Object.entries(rounded).map(([k, v]) => `    --rounded-${k}: ${v};`),
+  ...Object.entries(typography).map(([k, v]) => `    --typography-${k}: ${fontShorthand(v)};`),
+  ...Object.entries(borderWidths).map(([k, v]) => `    --border-width-${k}: ${v};`),
+].join("\n");
 
 // ── typography サンプル文（役割ごと。値ではなく体裁確認用の文言）─────────
 const TYPE_SAMPLE = {
@@ -434,7 +441,36 @@ ${SNAPSHOTS[g] ? SNAPSHOTS[g]() : ""}`).join("\n")}
 </script>
 `;
 
+// ── 作例用トークン CSS（catalog と同じ resolve 関数から生成）──────────
+const tokensCss = `/* Generated from DESIGN.md. Do not edit by hand; regenerate with npm run build:catalog. */
+:root {
+${componentVars("light")}
+${staticVars}
+${scaleVars}
+${shadowVars(false)}
+    --font-sans: system-ui, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+${componentVars("dark")}
+${shadowVars(true)}
+  }
+}
+:root[data-theme="light"] {
+${componentVars("light")}
+${shadowVars(false)}
+}
+:root[data-theme="dark"] {
+${componentVars("dark")}
+${shadowVars(true)}
+}
+`;
+
 writeFileSync(OUT, html);
+mkdirSync(dirname(TOKENS_OUT), { recursive: true });
+writeFileSync(TOKENS_OUT, tokensCss);
 const primitiveCount = Object.values(scales).reduce((a, s) => a + s.steps.length, 0);
 console.log(`✓ ${OUT}`);
 console.log(`  primitive: ${primitiveCount} · roles: ${Object.keys(rolesMap).length} · components: ${Object.keys(components).length} · type: ${Object.keys(typography).length} · spacing: ${Object.keys(spacing).length} · radius: ${Object.keys(rounded).length} · shadow: ${Object.keys(shadows).length} · border-width: ${Object.keys(borderWidths).length}`);
+console.log(`✓ ${TOKENS_OUT}`);
