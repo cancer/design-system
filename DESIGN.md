@@ -510,6 +510,7 @@ card / input の border は、部品自身の `surface` と `screen-background` 
 
 ### Do
 
+- 画面を組む前に[作例](https://github.com/cancer/design-system/tree/main/examples)を読み、原則とトークンの当て方を作例に揃える
 - `primary`（強調の役割）は主要アクション1つに集中させる。画面内で多用すると主張が薄まる
 - 縦に要素を積む間は本文の行送りの段（`lg`〜`3xl`）から選び、本文の行の位置を崩さない
 - 書体は sans + mono の2種に留める。強調は太さ（`fontWeight`）と大きさで作る
