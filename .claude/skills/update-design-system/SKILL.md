@@ -73,5 +73,6 @@ user-invocable: true
 ## 仕組み（参照）
 
 - 生成器: `scripts/build-catalog.mjs`。DESIGN.md のフロントマターから依存パッケージ無しで `catalog.html` を生成する。カタログ自身の chrome 色は screen component トークンを参照する。トークン値は一切ハードコードしない
+- 同じ `build:catalog` の実行で `examples/tokens.css` も生成する。DESIGN.md からの派生物なので手編集しない
 - AA 検証器: `scripts/check-contrast.mjs`。`components` から文字ペア（4.5:1）と card / input の border×隣接色（surface・screen-background、3:1）を抽出する。OKLCH→sRGB 変換で比を計算する
 - 生成器のテンプレートを直す必要が出た場合（新しいトークン「型」を足す等）は、値ではなく構造だけを足す
