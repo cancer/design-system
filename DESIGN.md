@@ -129,17 +129,17 @@ components:
   # トークンは component（variant があれば variant まで）を単位に完結して定義する。
   # variant 間で行を共有しない（束ねるのは、変更理由の共有が確認できた行だけ＝共有結合層の条件）。
   # 名前は <component>(-<variant>)(-<部位>)-<値種別>。
+  # 中身（文字と icon）の色は別の形 on-<component>(-<variant>)-color。その component の上に置かれる中身の色。
+  # 控えめな段は on-<component>-muted-color。
   # 色の行: 値は役割層トークン <役割>-color-<段>（roles から導出）への参照。primitive を直接参照しない。
-  #         light / dark は theme modifier の分岐。名前へ焼き付けず、分岐キーとして持つ。
-  #         state（hover / focus 等）も modifier。<state>-light / <state>-dark の分岐キーとして足す。
-  #         例外: 文脈へ委譲する色の行は、キーワード currentColor を値に持ち、分岐を持たない
-  #         （追従先の文脈が既に theme / state で分岐しているため）。
+  #         light / dark と state は component トークンの分岐キー。名前へ焼き付けない。
+  #         light: / dark: を基本のキーとし、state は <state>-light: / <state>-dark: として重ねる。
   # 非色の行（typography / rounded / spacing / shadow / border-width）: これらの値種別には役割を定義していないため、
   #         尺度のキー（md / body-weak 等）を直接参照する。theme で変わらないため分岐を持たない。
-  screen-text-color:
+  on-screen-color:
     light: neutral-color-900
     dark: neutral-color-50
-  screen-text-muted-color:
+  on-screen-muted-color:
     light: neutral-color-700
     dark: neutral-color-400
   screen-background-color:
@@ -170,7 +170,6 @@ components:
     hover-dark: primary-color-400
     active-light: primary-color-900
     active-dark: primary-color-300
-  icon-color: currentColor
   button-primary-surface-color:
     light: primary-color-700
     dark: primary-color-500
@@ -180,7 +179,7 @@ components:
     active-dark: primary-color-300
     disabled-light: primary-color-100
     disabled-dark: primary-color-900
-  button-primary-text-color:
+  on-button-primary-color:
     light: neutral-color-50
     dark: neutral-color-950
     disabled-light: primary-color-400
@@ -198,7 +197,7 @@ components:
     active-dark: danger-color-300
     disabled-light: danger-color-100
     disabled-dark: danger-color-900
-  button-danger-text-color:
+  on-button-danger-color:
     light: neutral-color-50
     dark: neutral-color-950
     disabled-light: danger-color-400
@@ -216,7 +215,7 @@ components:
     active-dark: neutral-color-900
     disabled-light: neutral-color-100
     disabled-dark: neutral-color-900
-  button-neutral-text-color:
+  on-button-neutral-color:
     light: neutral-color-900
     dark: neutral-color-50
     disabled-light: neutral-color-400
@@ -232,7 +231,7 @@ components:
     light: success-color-300
     dark: success-color-800
   note-success-border-width: thin
-  note-success-text-color:
+  on-note-success-color:
     light: success-color-900
     dark: success-color-200
   note-success-text-typography: body-weak
@@ -246,7 +245,7 @@ components:
     light: warning-color-300
     dark: warning-color-800
   note-warning-border-width: thin
-  note-warning-text-color:
+  on-note-warning-color:
     light: warning-color-900
     dark: warning-color-200
   note-warning-text-typography: body-weak
@@ -260,7 +259,7 @@ components:
     light: danger-color-300
     dark: danger-color-800
   note-danger-border-width: thin
-  note-danger-text-color:
+  on-note-danger-color:
     light: danger-color-900
     dark: danger-color-200
   note-danger-text-typography: body-weak
@@ -274,7 +273,7 @@ components:
     light: neutral-color-300
     dark: neutral-color-800
   note-neutral-border-width: thin
-  note-neutral-text-color:
+  on-note-neutral-color:
     light: neutral-color-900
     dark: neutral-color-200
   note-neutral-text-typography: body-weak
@@ -284,9 +283,19 @@ components:
   card-surface-color:
     light: neutral-color-50
     dark: neutral-color-900
+  on-card-color:
+    light: neutral-color-900
+    dark: neutral-color-50
+  on-card-muted-color:
+    light: neutral-color-700
+    dark: neutral-color-400
   card-border-color:
     light: neutral-color-600
     dark: neutral-color-600
+    hover-light: neutral-color-700
+    hover-dark: neutral-color-500
+    active-light: neutral-color-800
+    active-dark: neutral-color-400
   card-border-width: thin
   card-rounded: md
   card-padding-spacing: md
@@ -294,7 +303,7 @@ components:
   badge-success-surface-color:
     light: success-color-100
     dark: success-color-950
-  badge-success-text-color:
+  on-badge-success-color:
     light: success-color-900
     dark: success-color-200
   badge-success-text-typography: caption-weak
@@ -304,7 +313,7 @@ components:
   badge-warning-surface-color:
     light: warning-color-100
     dark: warning-color-950
-  badge-warning-text-color:
+  on-badge-warning-color:
     light: warning-color-900
     dark: warning-color-200
   badge-warning-text-typography: caption-weak
@@ -314,7 +323,7 @@ components:
   badge-danger-surface-color:
     light: danger-color-100
     dark: danger-color-950
-  badge-danger-text-color:
+  on-badge-danger-color:
     light: danger-color-900
     dark: danger-color-200
   badge-danger-text-typography: caption-weak
@@ -324,7 +333,7 @@ components:
   badge-neutral-surface-color:
     light: neutral-color-100
     dark: neutral-color-950
-  badge-neutral-text-color:
+  on-badge-neutral-color:
     light: neutral-color-900
     dark: neutral-color-200
   badge-neutral-text-typography: caption-weak
@@ -346,7 +355,7 @@ components:
     invalid-light: danger-color-700
     invalid-dark: danger-color-500
   input-border-width: thin
-  input-text-color:
+  on-input-color:
     light: neutral-color-900
     dark: neutral-color-50
     disabled-light: neutral-color-500
@@ -474,28 +483,28 @@ typography のトークンは、色と違い**最初から適用対象（文章�
 
 値が一意に決まるのは component・部位・役割が揃った点で、**意味はここで完成する**。名前から値は導出できないため、1行ずつ明示定義する。トークンは **component（variant があれば variant まで）を単位に完結して定義し、variant 間で行を共有しない**。束ねてよいのは変更理由の共有が確認できた行だけ（共有結合層の条件）。横断で使う component のトークンだけを foundation に置き、プロジェクト固有の component はここへ足さず、消費側で役割層トークン・各尺度を参照して定義する。
 
-- **screen** — 画面。UI 部品ではなく画面上の構造。部位は `text` / `text-muted` / `background` / `surface` / `border` / `accent`（強調テキスト）。非色は `border-width`（=`thin`）
+- **screen** — 画面。UI 部品ではなく画面上の構造。中身の色は `on-screen-color`、控えめな段は `on-screen-muted-color`。ほかの色の部位は `background` / `surface` / `border` / `accent`（強調テキスト）。非色は `border-width`（=`thin`）
 - **paragraph** — 本文の段落。非色は `text-typography`（=`body-regular`）・`indent-spacing`（=`md`。全角の字下げ）。段落の間は空けない
 - **heading** — 見出し。variant は `display` / `strong` / `regular`。非色は `text-typography` と `block-size-spacing`（行取りの領域）。値は variant の順に `display-strong` / `heading-strong` / `heading-regular` と `3xl` / `2xl` / `xl`
-- **link** — 本文中の遷移。部位は `text` のみで、書体・サイズは周囲の文に従う（トークンを持たない）。下線を保ち、色だけでリンクを示さない
-- **icon** — 文中・UI 部品内の図像。色の行は `icon-color` = `currentColor` の1つで、置かれた文脈のテキスト色への委譲を値として持つ（分岐なし。文脈側が既に theme / state で分岐しているため）。状態色が必要な場面も独自の色を持たず、note / badge 等の親の `text` 色に乗る。サイズは決定を持たない — どの大きさが要るかは用途の要件で、消費側の範囲。どのグリフ（意味→形の対応）が必要かもプロジェクト固有の要件なので、グリフの語彙・セット選定は正では決めない。アイコンを必要とするプロジェクトは、グリフ名をローカル CSS へ直書きしない。**まず自プロジェクトの DESIGN.md の `components` に `icon-<意味>-glyph` トークンを定義し、それを消費する**。値はグリフを一意に指す ID（例 `lucide:thumbs-up`）。プロジェクト内では描画スタイルの揃った1セットから選び、混在させない（反復）。装飾目的のアイコンは支援技術から隠す（`aria-hidden`）
-- **button** — 操作。variant は役割そのもの（`primary` / `danger` / `neutral`）。色の部位は `surface` / `text`。非色は `text-typography`（=`label`）・`rounded`（=`md`）・`padding-block` / `padding-inline`（=`2xs` / `sm`）
-- **note** — 状態の告知面。variant は状態役割（`success` / `warning` / `danger` / `neutral`）。色の部位は `surface` / `border` / `text`。非色は `text-typography`（=`body-weak`）・`rounded`（=`md`）・`border-width`（=`thin`）。余白は `padding-block` / `padding-inline`（=`2xs` / `sm`）
+- **link** — 本文中の遷移。部位は `text` のみで、書体・サイズは周囲の文に従う（トークンを持たない）。下線を保ち、色だけでリンクを示さない。link の state は `hover` / `active` / `focus`。`visited` は定義しない。慣習の紫に対応する色相族が尺度に無く、`visited` を区別する必要が生じたら族ごと追加する
+- **icon** — 文中・UI 部品内の図像。色の行は持たず、置かれた component の `on-…-color` を使う。たとえば段落では `on-screen-color`、button の中では `on-button-<variant>-color`、note の中では `on-note-<variant>-color`。サイズは決定を持たない — どの大きさが要るかは用途の要件で、消費側の範囲。どのグリフ（意味→形の対応）が必要かもプロジェクト固有の要件なので、グリフの語彙・セット選定は正では決めない。アイコンを必要とするプロジェクトは、グリフ名をローカル CSS へ直書きしない。**まず自プロジェクトの DESIGN.md の `components` に `icon-<意味>-glyph` トークンを定義し、それを消費する**。値はグリフを一意に指す ID（例 `lucide:thumbs-up`）。プロジェクト内では描画スタイルの揃った1セットから選び、混在させない（反復）。装飾目的のアイコンは支援技術から隠す（`aria-hidden`）
+- **button** — 操作。variant は役割そのもの（`primary` / `danger` / `neutral`）。中身の色は `on-button-<variant>-color`。背景の色の部位は `surface`。非色は `text-typography`（=`label`）・`rounded`（=`md`）・`padding-block` / `padding-inline`（=`2xs` / `sm`）。button の state は `hover` / `active` / `focus` / `disabled`
+- **note** — 状態の告知面。variant は状態役割（`success` / `warning` / `danger` / `neutral`）。中身の色は `on-note-<variant>-color`。ほかの色の部位は `surface` / `border`。非色は `text-typography`（=`body-weak`）・`rounded`（=`md`）・`border-width`（=`thin`）。余白は `padding-block` / `padding-inline`（=`2xs` / `sm`）
 - **list** — 項目の集まり。variant は項目の並ぶ向きで、`vertical`（縦に積む）/ `horizontal`（横に並べ、置き場所に収まらなければ折り返す）。定義するのは並ぶ向きだけで、項目の大きさや見た目は項目の側が決める。トークンは持たない
-- **card** — 1つの対象を要約し、その詳細への入り口となるまとまり。幅は要約の中身から決まり、置き場所の幅に合わせて引き伸ばさない（置き場所の方が狭いときは、その幅に収める）。部位は `surface` / `border`。非色は `rounded`（=`md`）・`border-width`（=`thin`）・`padding`（=`md`）・`shadow`（=`sm`。Elevation の「面の分離」に対応）
-- **badge** — 小さな状態表示。variant は状態役割（note と同じ4種）。色の部位は `surface` / `text`。非色は `text-typography`（=`caption-weak`）、`rounded`（=`sm`。Shapes の「小要素」）。余白は `padding-block` / `padding-inline`（=`2xs` / `sm`）
-- **input** — 入力欄。色の部位は `surface` / `border` / `text` / `placeholder`。非色は `text-typography`（=`body-regular`）・`rounded`（=`sm`）・`border-width`（=`thin`）。余白は `padding-block` / `padding-inline`（=`2xs` / `sm`）
+- **card** — 1つの対象を要約し、その対象への操作の入り口となるまとまり。幅は要約の中身から決まり、置き場所の幅に合わせて引き伸ばさない（置き場所の方が狭いときは、その幅に収める）。中身の色は `on-card-color`、控えめな段は `on-card-muted-color`。card 自身が操作部品のときは、state として `hover` / `active` を持ち、`border` の色で示す。部位は `surface` / `border`。非色は `rounded`（=`md`）・`border-width`（=`thin`）・`padding`（=`md`）・`shadow`（=`sm`。Elevation の「面の分離」に対応）
+- **badge** — 小さな状態表示。variant は状態役割（note と同じ4種）。中身の色は `on-badge-<variant>-color`。背景の色の部位は `surface`。非色は `text-typography`（=`caption-weak`）、`rounded`（=`sm`。Shapes の「小要素」）。余白は `padding-block` / `padding-inline`（=`2xs` / `sm`）
+- **input** — 入力欄。中身の色は `on-input-color`。ほかの色の部位は `surface` / `border` / `placeholder`。非色は `text-typography`（=`body-regular`）・`rounded`（=`sm`）・`border-width`（=`thin`）。余白は `padding-block` / `padding-inline`（=`2xs` / `sm`）。input の state は `hover` / `focus` / `disabled` / `invalid`
 - **loading** — クライアントサイドで要素が後から届くまでの待機表示（spinner / skeleton / progress）。この component を持つことは「その読み込みが必須だ」という要件の主張であり、見た目の選択ではない。横断で非同期に届く要素は無いので、正はトークンを持たない。プロジェクトが定義するのは、何が・どこから（API / 遅延読み込み）・どの契機で後から届くかを示せたときに限る。示せたら自プロジェクトの DESIGN.md の `components` に `loading-*` を定義する。示せないなら作らない。待機表示は要素ごとに置き、後から届かない要素まで画面全体で覆わない
 
-値の参照先は、その値種別に役割が定義されているかで変わる。**色は役割層トークンを経由し、primitive を直接参照しない**。族の付け替えを `roles` の1行に閉じ、component に色相族を知らせないためである。例外は文脈への委譲。`icon-color` のように **CSS の委譲キーワード `currentColor` を値に持つ色の行**は、役割層を参照せず theme / state の分岐も持たない。追従先の文脈が既に分岐しているためで、fontFamily を `system-ui` に委ねるのと同じく、委譲という決定を値として焼く。**typography / rounded / spacing / shadow / border-width は尺度のキーを直接参照する**。これらの値種別にはまだ役割を定義しておらず、経由すべき役割層トークンが存在しない（Roles 節）。
+値の参照先は、その値種別に役割が定義されているかで変わる。**色は役割層トークンを経由し、primitive を直接参照しない**。族の付け替えを `roles` の1行に閉じ、component に色相族を知らせないためである。**typography / rounded / spacing / shadow / border-width は尺度のキーを直接参照する**。これらの値種別にはまだ役割を定義しておらず、経由すべき役割層トークンが存在しない（Roles 節）。
 
-theme（light/dark）や state（hover / focus 等）は、値と意味のどちらも持たない **modifier**。同じ意味単位の「見え方」を分岐させるだけで別物にはしないので、`-dark` のようにトークン名へ焼き付けず、component トークンの分岐キーとして持つ。theme は `light:` / `dark:`、state はそれに重ねて `<state>-light:` / `<state>-dark:`。theme・state で変わるのは色だけなので、分岐を持つのも色の行だけ。state の分岐は対話的 component にだけ足す。現在の分岐は次のとおり。button は `hover` / `active` / `focus` / `disabled`。link は `hover` / `active` / `focus`。input は `hover` / `focus` / `disabled` / `invalid`。`visited` は定義しない — 慣習の紫に対応する色相族が尺度に無く、区別が必要になったとき族ごと足す。note / badge / card / screen は非対話なので state を持たない。
+component の state `hover` などと theme `light` / `dark` は、`-dark` のようにトークン名へ焼き付けず、component トークンの分岐キーで表す。キーは `light:` / `dark:`、state はそれに重ねて `<state>-light:` / `<state>-dark:`。分岐を持つのは色の行だけ。
 
 focus は**ブラウザ既定のフォーカスリングに委ねる**（typography を `system-ui` に委ねるのと同じ判断）。既定リングは UA が地とのコントラストを自動確保する（Chrome の二色リング等）。WCAG 1.4.11 も「外観が user agent によって決まり作者が変更していない場合」を非テキストコントラスト要件から除外しており、変更した瞬間に 3:1 の立証責任が作者へ移る。よってリングは消さない・塗り替えない。focus の色トークンは持たない。`disabled` の文字×地は WCAG の inactive 例外によりコントラスト要件（AA）の対象外で、AA 検証からも除外する。ただし **disabled でも役割の色相族は保つ**（button-danger の disabled は danger の淡い段）。無彩へ落とすと variant 間の区別が消え、利用者が学習した役割⇔色相の対応（意味の発生源）を state が破壊してしまうため。
 
 #### コントラストの検証規則
 
-文字色×地色のペアは、theme・state の各分岐で比べる。同じ component の前景部位（`text` / `text-muted` / `accent` / `placeholder`）と地の部位（`surface` / `background`）を組み合わせる。地を持たない component は screen の `surface` / `background` の上で比べる。文字の閾値は 4.5:1。
+文字色×地色のペアは、theme・state の各分岐で比べる。前景は中身の色と前景部位に分かれる。中身の色は `on-<component>(-<variant>)-color` / `on-<component>-muted-color`。前景部位は `text` / `accent` / `placeholder`。前景を地の部位（`surface` / `background`）と組み合わせる。地を持たない component は screen の `surface` / `background` の上で比べる。文字の閾値は 4.5:1。
 
 非テキストでは、操作できる部品として使う場合、その部品を見分ける手がかり（枠線または地の色）を隣接色と比べて 3:1 以上にする。装飾は対象外（WCAG 1.4.11）。card はリンクとして使う場合があるため、card と input の border を対象とする。screen（画面上の構造）と note（告知面）は操作部品にならないため対象外。
 
@@ -532,9 +541,9 @@ card / input の border は、部品自身の `surface` と `screen-background` 
 
 - このファイルは、primitive スケール・role→スケール参照・**横断 component のトークン**（意味の完成点）を持つ。役割と component の間の共有結合層（semantic 層）は、複数 component が変更理由を共有する行が現れるまで作らない。プロジェクト固有の component は消費側に属し、ここへ足さない
 - トークンを**足す**基準は「抽象的な役割を名指すか」。ドメインに依存しない設計上の役割（変更理由を1つ持つ知識の単位）なら、使用が1箇所でも足す。使用箇所の数・場所は基準にしない。特定ドメイン・用途に固有の具体指示は、値が2箇所以上で一致してもトークンにしない（それはローカルCSSへ）
-- component トークンの値は、色なら役割層トークン（`<役割>-color-<段>`）を参照し、primitive を直接参照しない。非色（typography / rounded / spacing / shadow / border-width）なら尺度のキー（`md` / `body-weak` 等）を直接参照する。役割を定義していない値種別には、経由すべき役割層トークンが無い。文脈へ委譲する色の行だけは例外で、キーワード `currentColor` を値に持ち、分岐を持たない
+- component トークンの値は、色なら役割層トークン（`<役割>-color-<段>`）を参照し、primitive を直接参照しない。非色（typography / rounded / spacing / shadow / border-width）なら尺度のキー（`md` / `body-weak` 等）を直接参照する。役割を定義していない値種別には、経由すべき役割層トークンが無い
 - プロジェクトがアイコン（グリフ）を必要とするときは、グリフ名をローカル CSS へ直書きしない。まずプロジェクト側 DESIGN.md の `components` に `icon-<意味>-glyph` トークンを定義してから消費する。グリフの語彙はプロジェクト固有の要件なので、この正へは足さない
-- theme・state をトークン名へ焼き付けない（`-dark` のように）。これらは modifier であり、component トークンの分岐キーとして持つ
+- theme・state をトークン名へ焼き付けない（`-dark` のように）。component トークンの分岐キーとして持つ
 - 文字色×地色は 4.5:1、操作部品の手がかり×隣接色は 3:1 を満たすことを検証する
 - プロジェクト固有の微調整は、そのプロジェクトのローカルCSSで吸収する。ここには持ち込まない
 - 生の16進カラーや px 値をコンポーネントに直書きしない。トークン経由で引く

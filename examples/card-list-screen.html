@@ -13,12 +13,12 @@
       body {
         margin: 0;
         background: var(--screen-background-color);
-        color: var(--screen-text-color);
+        color: var(--on-screen-color);
         font: var(--typography-body-regular);
       }
 
       main {
-        padding: var(--spacing-2xl) var(--spacing-xl) var(--spacing-3xl);
+        padding: var(--spacing-2xl) var(--spacing-lg) var(--spacing-3xl);
       }
 
       .page-header {
@@ -31,7 +31,6 @@
 
       .page-intro {
         display: grid;
-        min-inline-size: 0;
         max-inline-size: 100%;
         gap: var(--spacing-lg);
       }
@@ -55,7 +54,7 @@
         padding: var(--button-primary-padding-block-spacing) var(--button-primary-padding-inline-spacing);
         border-radius: var(--button-primary-rounded);
         background: var(--button-primary-surface-color);
-        color: var(--button-primary-text-color);
+        color: var(--on-button-primary-color);
         font: var(--button-primary-text-typography);
         text-decoration: none;
       }
@@ -65,6 +64,7 @@
       }
 
       .book-section {
+        display: flow-root;
         margin-block-start: var(--spacing-3xl);
       }
 
@@ -74,7 +74,7 @@
       }
 
       .book-list {
-        margin: var(--spacing-lg) 0 0;
+        margin: 0;
         padding: 0;
         list-style: none;
       }
@@ -89,7 +89,6 @@
       .list-horizontal > li {
         inline-size: max-content;
         max-inline-size: 100%;
-        min-inline-size: 0;
       }
 
       .list-vertical {
@@ -100,7 +99,7 @@
 
       .book-card {
         display: grid;
-        gap: var(--spacing-sm);
+        gap: 0;
         inline-size: max-content;
         max-inline-size: 100%;
         padding: var(--card-padding-spacing);
@@ -108,19 +107,24 @@
         border-radius: var(--card-rounded);
         background: var(--card-surface-color);
         box-shadow: var(--card-shadow);
-        color: var(--screen-text-color);
+        color: var(--on-card-color);
         text-decoration: none;
       }
 
-      .book-card:hover .book-title {
-        color: var(--screen-accent-color);
+      .book-card:hover {
+        border-color: var(--card-border-color-hover);
+      }
+
+      .book-card:active {
+        border-color: var(--card-border-color-active);
       }
 
       .book-card-heading {
         display: flex;
         flex-wrap: wrap;
         align-items: baseline;
-        gap: var(--spacing-sm);
+        column-gap: var(--spacing-sm);
+        row-gap: 0;
       }
 
       h3 {
@@ -128,15 +132,15 @@
         font: var(--heading-regular-text-typography);
       }
 
-      .book-author,
-      .finished-book-author,
-      .finished-book time {
-        color: var(--screen-text-muted-color);
+      .book-author {
+        color: var(--on-card-muted-color);
         font: var(--typography-body-weak);
       }
 
-      .book-progress {
-        font: var(--typography-body-regular);
+      .finished-book-author,
+      .finished-book time {
+        color: var(--on-screen-muted-color);
+        font: var(--typography-body-weak);
       }
 
       .badge {
@@ -148,7 +152,7 @@
         padding: var(--badge-neutral-padding-block-spacing) var(--badge-neutral-padding-inline-spacing);
         border-radius: var(--badge-neutral-rounded);
         background: var(--badge-neutral-surface-color);
-        color: var(--badge-neutral-text-color);
+        color: var(--on-badge-neutral-color);
         font: var(--badge-neutral-text-typography);
       }
 
@@ -157,7 +161,7 @@
         flex-wrap: wrap;
         align-items: baseline;
         column-gap: var(--spacing-lg);
-        row-gap: var(--spacing-sm);
+        row-gap: 0;
       }
 
       .finished-book-title {
@@ -173,25 +177,6 @@
         color: var(--link-text-color-active);
       }
 
-      @media (max-width: 48rem) {
-        main {
-          padding-inline: var(--spacing-md);
-        }
-
-        .page-intro {
-          inline-size: 100%;
-        }
-
-        .page-header {
-          align-items: flex-start;
-        }
-
-        .finished-book {
-          flex-direction: column;
-          align-items: flex-start;
-          gap: var(--spacing-sm);
-        }
-      }
     </style>
   </head>
   <body>
