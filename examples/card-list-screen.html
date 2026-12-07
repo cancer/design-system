@@ -91,12 +91,6 @@
         max-inline-size: 100%;
       }
 
-      .list-vertical {
-        display: flex;
-        flex-direction: column;
-        gap: var(--spacing-lg);
-      }
-
       .book-card {
         display: grid;
         gap: 0;
@@ -108,23 +102,6 @@
         background: var(--card-surface-color);
         box-shadow: var(--card-shadow);
         color: var(--on-card-color);
-        text-decoration: none;
-      }
-
-      .book-card:hover {
-        border-color: var(--card-border-color-hover);
-      }
-
-      .book-card:active {
-        border-color: var(--card-border-color-active);
-      }
-
-      .book-card-heading {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: baseline;
-        column-gap: var(--spacing-sm);
-        row-gap: 0;
       }
 
       h3 {
@@ -132,51 +109,51 @@
         font: var(--heading-regular-text-typography);
       }
 
+      .book-title-link {
+        color: var(--link-text-color);
+        text-decoration: underline;
+      }
+
+      .book-title-link:hover {
+        color: var(--link-text-color-hover);
+      }
+
+      .book-title-link:active {
+        color: var(--link-text-color-active);
+      }
+
+      .book-card-summary {
+        display: grid;
+        gap: 0;
+      }
+
       .book-author {
         color: var(--on-card-muted-color);
         font: var(--typography-body-weak);
       }
 
-      .finished-book-author,
-      .finished-book time {
-        color: var(--on-screen-muted-color);
-        font: var(--typography-body-weak);
-      }
-
-      .badge {
+      .book-card-action {
         display: inline-flex;
         align-items: center;
+        justify-content: center;
+        justify-self: start;
+        margin-block-start: var(--spacing-lg);
+        padding-block: var(--button-neutral-padding-block-spacing);
+        padding-inline: var(--button-neutral-padding-inline-spacing);
+        border: 0;
+        border-radius: var(--button-neutral-rounded);
+        background: var(--button-neutral-surface-color);
+        color: var(--on-button-neutral-color);
+        font: var(--button-neutral-text-typography);
       }
 
-      .badge-neutral {
-        padding: var(--badge-neutral-padding-block-spacing) var(--badge-neutral-padding-inline-spacing);
-        border-radius: var(--badge-neutral-rounded);
-        background: var(--badge-neutral-surface-color);
-        color: var(--on-badge-neutral-color);
-        font: var(--badge-neutral-text-typography);
+      .book-card-action:hover {
+        background: var(--button-neutral-surface-color-hover);
       }
 
-      .finished-book {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: baseline;
-        column-gap: var(--spacing-lg);
-        row-gap: 0;
+      .book-card-action:active {
+        background: var(--button-neutral-surface-color-active);
       }
-
-      .finished-book-title {
-        color: var(--link-text-color);
-        text-decoration: underline;
-      }
-
-      .finished-book-title:hover {
-        color: var(--link-text-color-hover);
-      }
-
-      .finished-book-title:active {
-        color: var(--link-text-color-active);
-      }
-
     </style>
   </head>
   <body>
@@ -184,7 +161,7 @@
       <header class="page-header">
         <div class="page-intro">
           <h1>読書ログ</h1>
-          <p class="intro-copy">読みかけの本の続きを読み、読み終えた本を振り返ります。</p>
+          <p class="intro-copy">読んでいる本、積んでいる本、読み終えた本を記録します。</p>
         </div>
         <a class="primary-action" href="./books/new.html">本を追加</a>
       </header>
@@ -193,68 +170,266 @@
         <h2 id="reading-heading">読んでいる本</h2>
         <ul class="book-list list-horizontal">
           <li>
-            <a class="book-card" href="./books/kagami-no-kojo.html">
-              <div class="book-card-heading">
-                <h3 class="book-title">かがみの孤城</h3>
+            <article class="book-card">
+              <h3 id="book-reading-sekai-no-owari"><a class="book-title-link" href="./books/sekai-no-owari.html">世界の終りとハードボイルド・ワンダーランド</a></h3>
+              <div class="book-card-summary">
+                <span class="book-author">村上春樹</span>
+                <span>184 / 672ページ</span>
               </div>
-              <span class="book-author">辻村深月</span>
-              <span class="book-progress">184 / 312ページ</span>
-            </a>
+              <button type="button" class="book-card-action" aria-describedby="book-reading-sekai-no-owari">読み終えた</button>
+            </article>
           </li>
           <li>
-            <a class="book-card" href="./books/yoru-to-kiri.html">
-              <div class="book-card-heading">
-                <h3 class="book-title">夜と霧</h3>
-                <span class="badge badge-neutral">中断中</span>
+            <article class="book-card">
+              <h3 id="book-reading-android-denki-hitsuji"><a class="book-title-link" href="./books/android-wa-denki-hitsuji.html">アンドロイドは電気羊の夢を見るか？</a></h3>
+              <div class="book-card-summary">
+                <span class="book-author">フィリップ・K・ディック</span>
+                <span>76 / 352ページ</span>
               </div>
-              <span class="book-author">ヴィクトール・E・フランクル</span>
-              <span class="book-progress">76 / 200ページ</span>
-            </a>
+              <button type="button" class="book-card-action" aria-describedby="book-reading-android-denki-hitsuji">読み終えた</button>
+            </article>
           </li>
           <li>
-            <a class="book-card" href="./books/tsuki-to-sixpence.html">
-              <div class="book-card-heading">
-                <h3 class="book-title">月と六ペンス</h3>
+            <article class="book-card">
+              <h3 id="book-reading-karamazov"><a class="book-title-link" href="./books/karamazov-no-kyodai.html">カラマーゾフの兄弟</a></h3>
+              <div class="book-card-summary">
+                <span class="book-author">フョードル・ドストエフスキー</span>
+                <span>121 / 1280ページ</span>
               </div>
-              <span class="book-author">サマセット・モーム</span>
-              <span class="book-progress">121 / 384ページ</span>
-            </a>
+              <button type="button" class="book-card-action" aria-describedby="book-reading-karamazov">読み終えた</button>
+            </article>
+          </li>
+          <li>
+            <article class="book-card">
+              <h3 id="book-reading-tagatame-ni-kane"><a class="book-title-link" href="./books/tagatame-ni-kane-wa-naru.html">誰がために鐘は鳴る</a></h3>
+              <div class="book-card-summary">
+                <span class="book-author">アーネスト・ヘミングウェイ</span>
+                <span>52 / 488ページ</span>
+              </div>
+              <button type="button" class="book-card-action" aria-describedby="book-reading-tagatame-ni-kane">読み終えた</button>
+            </article>
+          </li>
+          <li>
+            <article class="book-card">
+              <h3 id="book-reading-solaris"><a class="book-title-link" href="./books/solaris.html">ソラリス</a></h3>
+              <div class="book-card-summary">
+                <span class="book-author">スタニスワフ・レム</span>
+                <span>34 / 320ページ</span>
+              </div>
+              <button type="button" class="book-card-action" aria-describedby="book-reading-solaris">読み終えた</button>
+            </article>
+          </li>
+        </ul>
+      </section>
+
+      <section class="book-section" aria-labelledby="stacked-heading">
+        <h2 id="stacked-heading">積んでいる本</h2>
+        <ul class="book-list list-horizontal">
+          <li>
+            <article class="book-card">
+              <h3 id="book-stacked-hyakunen-no-kodoku"><a class="book-title-link" href="./books/hyakunen-no-kodoku.html">百年の孤独</a></h3>
+              <div class="book-card-summary">
+                <span class="book-author">ガブリエル・ガルシア＝マルケス</span>
+                <span class="book-reason">いつかゆっくり読みたい</span>
+              </div>
+              <button type="button" class="book-card-action" aria-describedby="book-stacked-hyakunen-no-kodoku">読み始める</button>
+            </article>
+          </li>
+          <li>
+            <article class="book-card">
+              <h3 id="book-stacked-ushinawareta-toki"><a class="book-title-link" href="./books/ushinawareta-toki.html">失われた時を求めて</a></h3>
+              <div class="book-card-summary">
+                <span class="book-author">マルセル・プルースト</span>
+                <span class="book-reason">長い休暇に読みたい</span>
+              </div>
+              <button type="button" class="book-card-action" aria-describedby="book-stacked-ushinawareta-toki">読み始める</button>
+            </article>
+          </li>
+          <li>
+            <article class="book-card">
+              <h3 id="book-stacked-anna-karenina"><a class="book-title-link" href="./books/anna-karenina.html">アンナ・カレーニナ</a></h3>
+              <div class="book-card-summary">
+                <span class="book-author">レフ・トルストイ</span>
+                <span class="book-reason">ロシア文学に挑戦したい</span>
+              </div>
+              <button type="button" class="book-card-action" aria-describedby="book-stacked-anna-karenina">読み始める</button>
+            </article>
+          </li>
+          <li>
+            <article class="book-card">
+              <h3 id="book-stacked-sapiens"><a class="book-title-link" href="./books/sapiens.html">サピエンス全史</a></h3>
+              <div class="book-card-summary">
+                <span class="book-author">ユヴァル・ノア・ハラリ</span>
+                <span class="book-reason">歴史を学び直したい</span>
+              </div>
+              <button type="button" class="book-card-action" aria-describedby="book-stacked-sapiens">読み始める</button>
+            </article>
+          </li>
+          <li>
+            <article class="book-card">
+              <h3 id="book-stacked-chinmoku"><a class="book-title-link" href="./books/chinmoku.html">沈黙</a></h3>
+              <div class="book-card-summary">
+                <span class="book-author">遠藤周作</span>
+                <span class="book-reason">映画を見て気になった</span>
+              </div>
+              <button type="button" class="book-card-action" aria-describedby="book-stacked-chinmoku">読み始める</button>
+            </article>
+          </li>
+          <li>
+            <article class="book-card">
+              <h3 id="book-stacked-shikou-no-seiri"><a class="book-title-link" href="./books/shikou-no-seiri.html">思考の整理学</a></h3>
+              <div class="book-card-summary">
+                <span class="book-author">外山滋比古</span>
+                <span class="book-reason">仕事の考え方を見直したい</span>
+              </div>
+              <button type="button" class="book-card-action" aria-describedby="book-stacked-shikou-no-seiri">読み始める</button>
+            </article>
+          </li>
+          <li>
+            <article class="book-card">
+              <h3 id="book-stacked-yoru-wa-mijikashi"><a class="book-title-link" href="./books/yoru-wa-mijikashi.html">夜は短し歩けよ乙女</a></h3>
+              <div class="book-card-summary">
+                <span class="book-author">森見登美彦</span>
+                <span class="book-reason">友人にすすめられた</span>
+              </div>
+              <button type="button" class="book-card-action" aria-describedby="book-stacked-yoru-wa-mijikashi">読み始める</button>
+            </article>
+          </li>
+          <li>
+            <article class="book-card">
+              <h3 id="book-stacked-ningen-shikkaku"><a class="book-title-link" href="./books/ningen-shikkaku.html">人間失格</a></h3>
+              <div class="book-card-summary">
+                <span class="book-author">太宰治</span>
+                <span class="book-reason">名作を読み返したい</span>
+              </div>
+              <button type="button" class="book-card-action" aria-describedby="book-stacked-ningen-shikkaku">読み始める</button>
+            </article>
           </li>
         </ul>
       </section>
 
       <section class="book-section" aria-labelledby="finished-heading">
         <h2 id="finished-heading">読み終えた本</h2>
-        <ul class="book-list list-vertical">
-          <li class="finished-book">
-            <a class="finished-book-title" href="./books/naruse-wa-tenka.html">成瀬は天下を取りにいく</a>
-            <span class="finished-book-author">宮島未奈</span>
-            <time datetime="2026-11-28">2026年11月28日</time>
+        <ul class="book-list list-horizontal">
+          <li>
+            <article class="book-card">
+              <h3 id="book-finished-naruse-wa-tenka"><a class="book-title-link" href="./books/naruse-wa-tenka.html">成瀬は天下を取りにいく</a></h3>
+              <div class="book-card-summary">
+                <span class="book-author">宮島未奈</span>
+                <time datetime="2026-11-28">2026年11月28日に読了</time>
+              </div>
+              <button type="button" class="book-card-action" aria-describedby="book-finished-naruse-wa-tenka">感想を書く</button>
+            </article>
           </li>
-          <li class="finished-book">
-            <a class="finished-book-title" href="./books/konbini-ningen.html">コンビニ人間</a>
-            <span class="finished-book-author">村田沙耶香</span>
-            <time datetime="2026-11-12">2026年11月12日</time>
+          <li>
+            <article class="book-card">
+              <h3 id="book-finished-konbini-ningen"><a class="book-title-link" href="./books/konbini-ningen.html">コンビニ人間</a></h3>
+              <div class="book-card-summary">
+                <span class="book-author">村田沙耶香</span>
+                <time datetime="2026-11-12">2026年11月12日に読了</time>
+              </div>
+              <button type="button" class="book-card-action" aria-describedby="book-finished-konbini-ningen">感想を書く</button>
+            </article>
           </li>
-          <li class="finished-book">
-            <a class="finished-book-title" href="./books/soshite-baton-wa-watasareta.html">そして、バトンは渡された</a>
-            <span class="finished-book-author">瀬尾まいこ</span>
-            <time datetime="2026-10-30">2026年10月30日</time>
+          <li>
+            <article class="book-card">
+              <h3 id="book-finished-soshite-baton"><a class="book-title-link" href="./books/soshite-baton-wa-watasareta.html">そして、バトンは渡された</a></h3>
+              <div class="book-card-summary">
+                <span class="book-author">瀬尾まいこ</span>
+                <time datetime="2026-10-30">2026年10月30日に読了</time>
+              </div>
+              <button type="button" class="book-card-action" aria-describedby="book-finished-soshite-baton">感想を書く</button>
+            </article>
           </li>
-          <li class="finished-book">
-            <a class="finished-book-title" href="./books/fune-wo-amu.html">舟を編む</a>
-            <span class="finished-book-author">三浦しをん</span>
-            <time datetime="2026-10-18">2026年10月18日</time>
+          <li>
+            <article class="book-card">
+              <h3 id="book-finished-fune-wo-amu"><a class="book-title-link" href="./books/fune-wo-amu.html">舟を編む</a></h3>
+              <div class="book-card-summary">
+                <span class="book-author">三浦しをん</span>
+                <time datetime="2026-10-18">2026年10月18日に読了</time>
+              </div>
+              <button type="button" class="book-card-action" aria-describedby="book-finished-fune-wo-amu">感想を書く</button>
+            </article>
           </li>
-          <li class="finished-book">
-            <a class="finished-book-title" href="./books/hakase-no-aishita-sushiki.html">博士の愛した数式</a>
-            <span class="finished-book-author">小川洋子</span>
-            <time datetime="2026-10-02">2026年10月2日</time>
+          <li>
+            <article class="book-card">
+              <h3 id="book-finished-hakase-no-aishita-sushiki"><a class="book-title-link" href="./books/hakase-no-aishita-sushiki.html">博士の愛した数式</a></h3>
+              <div class="book-card-summary">
+                <span class="book-author">小川洋子</span>
+                <time datetime="2026-10-02">2026年10月2日に読了</time>
+              </div>
+              <button type="button" class="book-card-action" aria-describedby="book-finished-hakase-no-aishita-sushiki">感想を書く</button>
+            </article>
           </li>
-          <li class="finished-book">
-            <a class="finished-book-title" href="./books/umibe-no-kafka.html">海辺のカフカ</a>
-            <span class="finished-book-author">村上春樹</span>
-            <time datetime="2026-09-19">2026年9月19日</time>
+          <li>
+            <article class="book-card">
+              <h3 id="book-finished-umibe-no-kafka"><a class="book-title-link" href="./books/umibe-no-kafka.html">海辺のカフカ</a></h3>
+              <div class="book-card-summary">
+                <span class="book-author">村上春樹</span>
+                <time datetime="2026-09-19">2026年9月19日に読了</time>
+              </div>
+              <button type="button" class="book-card-action" aria-describedby="book-finished-umibe-no-kafka">感想を書く</button>
+            </article>
+          </li>
+          <li>
+            <article class="book-card">
+              <h3 id="book-finished-mitsubachi-to-enrai"><a class="book-title-link" href="./books/mitsubachi-to-enrai.html">蜜蜂と遠雷</a></h3>
+              <div class="book-card-summary">
+                <span class="book-author">恩田陸</span>
+                <time datetime="2026-09-03">2026年9月3日に読了</time>
+              </div>
+              <button type="button" class="book-card-action" aria-describedby="book-finished-mitsubachi-to-enrai">感想を書く</button>
+            </article>
+          </li>
+          <li>
+            <article class="book-card">
+              <h3 id="book-finished-natsu-monogatari"><a class="book-title-link" href="./books/natsu-monogatari.html">夏物語</a></h3>
+              <div class="book-card-summary">
+                <span class="book-author">川上未映子</span>
+                <time datetime="2026-08-17">2026年8月17日に読了</time>
+              </div>
+              <button type="button" class="book-card-action" aria-describedby="book-finished-natsu-monogatari">感想を書く</button>
+            </article>
+          </li>
+          <li>
+            <article class="book-card">
+              <h3 id="book-finished-seiyoku"><a class="book-title-link" href="./books/seiyoku.html">正欲</a></h3>
+              <div class="book-card-summary">
+                <span class="book-author">朝井リョウ</span>
+                <time datetime="2026-08-02">2026年8月2日に読了</time>
+              </div>
+              <button type="button" class="book-card-action" aria-describedby="book-finished-seiyoku">感想を書く</button>
+            </article>
+          </li>
+          <li>
+            <article class="book-card">
+              <h3 id="book-finished-isshun-no-kaze-ni-nare"><a class="book-title-link" href="./books/isshun-no-kaze-ni-nare.html">一瞬の風になれ</a></h3>
+              <div class="book-card-summary">
+                <span class="book-author">佐藤多佳子</span>
+                <time datetime="2026-07-14">2026年7月14日に読了</time>
+              </div>
+              <button type="button" class="book-card-action" aria-describedby="book-finished-isshun-no-kaze-ni-nare">感想を書く</button>
+            </article>
+          </li>
+          <li>
+            <article class="book-card">
+              <h3 id="book-finished-kokoro"><a class="book-title-link" href="./books/kokoro.html">こころ</a></h3>
+              <div class="book-card-summary">
+                <span class="book-author">夏目漱石</span>
+                <time datetime="2026-06-28">2026年6月28日に読了</time>
+              </div>
+              <button type="button" class="book-card-action" aria-describedby="book-finished-kokoro">感想を書く</button>
+            </article>
+          </li>
+          <li>
+            <article class="book-card">
+              <h3 id="book-finished-shiosai"><a class="book-title-link" href="./books/shiosai.html">潮騒</a></h3>
+              <div class="book-card-summary">
+                <span class="book-author">三島由紀夫</span>
+                <time datetime="2026-06-11">2026年6月11日に読了</time>
+              </div>
+              <button type="button" class="book-card-action" aria-describedby="book-finished-shiosai">感想を書く</button>
+            </article>
           </li>
         </ul>
       </section>
