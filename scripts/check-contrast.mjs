@@ -2,7 +2,7 @@
 // DESIGN.md の components から文字色×地色（4.5:1）と操作部品の border×隣接色（3:1）を機械検証する。
 // トークンの「値」はこのファイルに一切書かない。すべて DESIGN.md から読む。依存パッケージ無し。
 //
-// 文字ペア: 同じ group 内で、前景部位（text / text-muted / accent / placeholder）×
+// 文字ペア: 同じ group 内で、中身の色（on / on-muted）と前景部位（text / accent / placeholder）×
 // 地部位（surface / background）の全組み合わせ × theme。地を持たない group は screen の地を使う。
 // 非テキストペア: card / input の border を同 group の surface と screen-background 上で検証する。
 // screen は画面上の構造、note-success / note-warning / note-danger / note-neutral は告知面のため除外。
@@ -64,11 +64,14 @@ const contrast = (fg, bg) => {
 };
 
 // ── グループ化してペアを列挙 ──────────────────────────────────────────
-const FG_PARTS = ["text-muted", "text", "accent", "placeholder"];
+const FG_PARTS = ["on-muted", "on", "text", "accent", "placeholder"];
 const BG_PARTS = ["surface", "background"];
 const partOf = (name) => {
+  let m;
+  if ((m = name.match(/^on-(.+)-muted-color$/))) return { group: m[1], part: "on-muted" };
+  if ((m = name.match(/^on-(.+)-color$/))) return { group: m[1], part: "on" };
   const stem = name.replace(/-color$/, "");
-  for (const p of [...FG_PARTS, ...BG_PARTS, "border"]) if (stem.endsWith(`-${p}`)) return { group: stem.slice(0, -p.length - 1), part: p };
+  for (const p of ["text", "accent", "placeholder", ...BG_PARTS, "border"]) if (stem.endsWith(`-${p}`)) return { group: stem.slice(0, -p.length - 1), part: p };
   throw new Error(`部位を特定できないトークン名: ${name}`);
 };
 const groups = {};
@@ -113,7 +116,8 @@ for (const [group, parts] of Object.entries(groups)) {
         checked++;
         const ok = c >= AA;
         if (!ok) fail++;
-        console.log(`${ok ? "PASS" : "FAIL"} ${c.toFixed(2).padStart(5)} ${key.padEnd(11)} ${group}: ${fgPart} on ${bgPart}`);
+        const fgLabel = fgPart === "on" || fgPart === "on-muted" ? parts[fgPart] : fgPart;
+        console.log(`${ok ? "PASS" : "FAIL"} ${c.toFixed(2).padStart(5)} ${key.padEnd(11)} ${group}: ${fgLabel} on ${bgPart}`);
       }
     }
   }

@@ -106,7 +106,8 @@ const roleScales = Object.entries(rolesMap).map(([role, family]) => {
 });
 // component トークンを component 名でグループ化（screen / button / note …）
 const compGroups = {};
-for (const [k, t] of Object.entries(components)) (compGroups[k.split("-")[0]] ||= []).push([k, t]);
+const componentOf = (name) => name.startsWith("on-") ? name.split("-")[1] : name.split("-")[0];
+for (const [k, t] of Object.entries(components)) (compGroups[componentOf(k)] ||= []).push([k, t]);
 // button / note 等の variant（色の行の命名 <component>-<variant>-<部位>-color から抽出。非色の行は含めない）
 const variantsOf = (comp) => [...new Set(Object.entries(components)
   .filter(([k, t]) => k.startsWith(`${comp}-`) && typeof t === "object").map(([k]) => k.split("-")[1]))];
@@ -114,8 +115,6 @@ const variantsOf = (comp) => [...new Set(Object.entries(components)
 const headingVariants = Object.keys(components).filter((k) => /^heading-.+-text-typography$/.test(k)).map((k) => k.slice("heading-".length, -"-text-typography".length));
 const PARAGRAPH_SAMPLE = ["段落の先頭は全角で字下げする。段落の間は空けず、行間だけで続ける。", "次の段落も同じ字下げで始まる。"];
 const NOTE_SAMPLE = { success: "保存しました。", warning: "未保存の変更があります。", danger: "この操作は取り消せません。", neutral: "補足: カタログは派生物。手編集しない。" };
-// icon のデモ用ダミーグリフ（サンプルコンテンツ。グリフの語彙は正に無く、プロジェクト側 DESIGN.md が定義する）
-const ICON_SAMPLE = `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.125em"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-6"/></svg>`;
 
 // ── 役割層トークン <役割>-color-<段> を roles 経由で primitive へ解決 ──
 const ROLE_TOKEN_RE = /^([a-z]+)-color-(\d+)$/;
@@ -144,9 +143,7 @@ function resolveScaleToken(name, key) {
   if (name.endsWith("-shadow")) return pick(shadows, "shadow");
   if (name.endsWith("-border-width")) return pick(borderWidths, "border-width");
   if (name.endsWith("-color")) {
-    // 分岐を持たない色の行は文脈への委譲だけ。値を持つ色は light/dark 分岐で役割層トークンを参照する
-    if (key === "currentColor") return key;
-    throw new Error(`components.${name}: 分岐を持たない色の行に書けるのは委譲キーワード currentColor のみ（"${key}"）`);
+    throw new Error(`components.${name}: 分岐を持たない色の行は定義できない（light / dark の分岐キーを持つこと）`);
   }
   throw new Error(`components.${name}: 値種別を名前から特定できない（-color/-typography/-rounded/-spacing/-shadow/-border-width のいずれかで終える）`);
 }
@@ -171,8 +168,8 @@ const componentVars = (mode) => themed.flatMap(([k, t]) =>
 const staticVars = statics.map(([k, v]) => `    --${k}: ${resolveScaleToken(k, v)};`).join("\n");
 
 // ── カタログ用スナップショット ─────────────────────────────────────────
-// カタログは variant × theme × state の全分岐を静的に描画する。hover / focus / テーマ切替の
-// 操作（JS・擬似クラス）に頼らない。各タイルは component 自身のトークンを resolve した値だけで組む。
+// カタログは variant × theme × state の全分岐を静的に描画し、動的な操作に頼らない。
+// 各タイルは component 自身のトークンを resolve した値だけで組む。
 const cval = (name, key) => {
   const t = components[name];
   return resolveRoleToken(t[key] ?? t[key.endsWith("dark") ? "dark" : "light"], name);
@@ -191,36 +188,29 @@ const useRef = (name, key) => {
   const t = components[name];
   return typeof t === "string" ? t : (t[key] ?? t[key.endsWith("dark") ? "dark" : "light"]);
 };
-const snap = (key, inner, uses) => `      <div class="snap" style="background:${cval("screen-background-color", key)};color:${cval("screen-text-color", key)}"><div class="snap-cap">${key}</div>${inner}<div class="uses" style="color:${cval("screen-text-muted-color", key)}">${uses.map((n) => `<div><code>${n}</code><span>${useRef(n, key)}</span></div>`).join("")}</div></div>`;
+const snap = (key, inner, uses) => `      <div class="snap" style="background:${cval("screen-background-color", key)};color:${cval("on-screen-color", key)}"><div class="snap-cap">${key}</div>${inner}<div class="uses" style="color:${cval("on-screen-muted-color", key)}">${uses.map((n) => `<div><code>${n}</code><span>${useRef(n, key)}</span></div>`).join("")}</div></div>`;
 // 分岐は theme で対になるため 2 カラム固定（light 系の行 → dark 系の行）。スクロールも任意折返しもしない
 const snapGrid = (tiles) => `    <div class="snap-grid">\n${tiles.join("\n")}\n    </div>\n`;
 
 const SNAPSHOTS = {
   screen: () => snapGrid(["light", "dark"].map((key) => snap(key,
-    `<div style="display:grid;gap:${spacing.xs};width:100%"><span>text</span><span style="color:${cval("screen-text-muted-color", key)}">text-muted</span><span style="color:${cval("screen-accent-color", key)}">accent</span><div style="background:${cval("screen-surface-color", key)};border:${sval("screen-border-width")} solid ${cval("screen-border-color", key)};border-radius:${rounded.sm};padding:${spacing.xs} ${spacing.sm}">surface / border</div></div>`, ["screen-text-color","screen-text-muted-color","screen-accent-color","screen-background-color","screen-surface-color","screen-border-color","screen-border-width"]))),
-  icon: () => snapGrid(["light", "dark"].map((key) => snap(key,
-    `<div style="display:flex;flex-wrap:wrap;gap:${spacing.md};align-items:center">${[
-      ["text", cval("screen-text-color", key)],
-      ["text-muted", cval("screen-text-muted-color", key)],
-      ["accent", cval("screen-accent-color", key)],
-    ].map(([lbl, c]) => `<span style="display:inline-flex;gap:${spacing.xs};align-items:center;color:${c}">${ICON_SAMPLE}${lbl}</span>`).join("")}</div>`,
-    ["icon-color"]))),
+    `<div style="display:grid;gap:${spacing.xs};width:100%"><span>text</span><span style="color:${cval("on-screen-muted-color", key)}">text-muted</span><span style="color:${cval("screen-accent-color", key)}">accent</span><div style="background:${cval("screen-surface-color", key)};border:${sval("screen-border-width")} solid ${cval("screen-border-color", key)};border-radius:${rounded.sm};padding:${spacing.xs} ${spacing.sm}">surface / border</div></div>`, ["on-screen-color","on-screen-muted-color","screen-accent-color","screen-background-color","screen-surface-color","screen-border-color","screen-border-width"]))),
   link: () => ["light", "dark"].map((th) => snapGrid(["", "hover-", "active-", "focus-"].map((st) => {
     const key = `${st}${th}`;
     const style = `color:${cval("link-text-color", key)};text-decoration:underline${st === "focus-" ? ";outline:auto;outline-offset:2px" : ""}`;
     return snap(key, `本文の中の<a href="#link" style="${style}">リンク</a>はこう見える。`, ["link-text-color"]);
   }))).join(""),
   button: () => variantsOf("button").map((v) => {
-    const base = [`button-${v}-surface-color`, `button-${v}-text-color`, `button-${v}-text-typography`, `button-${v}-rounded`, `button-${v}-padding-block-spacing`, `button-${v}-padding-inline-spacing`];
+    const base = [`button-${v}-surface-color`, `on-button-${v}-color`, `button-${v}-text-typography`, `button-${v}-rounded`, `button-${v}-padding-block-spacing`, `button-${v}-padding-inline-spacing`];
     return ["light", "dark"].map((th) => snapGrid(["", "hover-", "active-", "focus-", "disabled-"].map((st) => {
       const key = `${st}${th}`;
       const focus = st === "focus-";
-      const style = `background:${cval(`button-${v}-surface-color`, key)};color:${cval(`button-${v}-text-color`, key)};font:${sval(`button-${v}-text-typography`)};border:0;border-radius:${sval(`button-${v}-rounded`)};padding:${sval(`button-${v}-padding-block-spacing`)} ${sval(`button-${v}-padding-inline-spacing`)}${focus ? ";outline:auto;outline-offset:2px" : ""}`;
+      const style = `background:${cval(`button-${v}-surface-color`, key)};color:${cval(`on-button-${v}-color`, key)};font:${sval(`button-${v}-text-typography`)};border:0;border-radius:${sval(`button-${v}-rounded`)};padding:${sval(`button-${v}-padding-block-spacing`)} ${sval(`button-${v}-padding-inline-spacing`)}${focus ? ";outline:auto;outline-offset:2px" : ""}`;
       return snap(key, `<button style="${style}">${v}</button>`, base);
     }))).join("");
   }).join(""),
   note: () => variantsOf("note").map((v) => snapGrid(["light", "dark"].map((key) => snap(key,
-    `<div style="background:${cval(`note-${v}-surface-color`, key)};border:${sval(`note-${v}-border-width`)} solid ${cval(`note-${v}-border-color`, key)};color:${cval(`note-${v}-text-color`, key)};font:${sval(`note-${v}-text-typography`)};border-radius:${sval(`note-${v}-rounded`)};padding:${sval(`note-${v}-padding-block-spacing`)} ${sval(`note-${v}-padding-inline-spacing`)};width:100%"><b>${v}</b> — ${NOTE_SAMPLE[v] || ""}</div>`, [`note-${v}-surface-color`,`note-${v}-border-color`,`note-${v}-border-width`,`note-${v}-text-color`,`note-${v}-text-typography`,`note-${v}-rounded`,`note-${v}-padding-block-spacing`,`note-${v}-padding-inline-spacing`])))).join(""),
+    `<div style="background:${cval(`note-${v}-surface-color`, key)};border:${sval(`note-${v}-border-width`)} solid ${cval(`note-${v}-border-color`, key)};color:${cval(`on-note-${v}-color`, key)};font:${sval(`note-${v}-text-typography`)};border-radius:${sval(`note-${v}-rounded`)};padding:${sval(`note-${v}-padding-block-spacing`)} ${sval(`note-${v}-padding-inline-spacing`)};width:100%"><b>${v}</b> — ${NOTE_SAMPLE[v] || ""}</div>`, [`note-${v}-surface-color`,`note-${v}-border-color`,`note-${v}-border-width`,`on-note-${v}-color`,`note-${v}-text-typography`,`note-${v}-rounded`,`note-${v}-padding-block-spacing`,`note-${v}-padding-inline-spacing`])))).join(""),
   paragraph: () => snapGrid(["light", "dark"].map((key) => snap(key,
     `<div style="width:100%">${PARAGRAPH_SAMPLE.map((t) => `<p style="font:${sval("paragraph-text-typography")};text-indent:${sval("paragraph-indent-spacing")};margin:0">${t}</p>`).join("")}</div>`,
     ["paragraph-text-typography", "paragraph-indent-spacing"]))),
@@ -228,15 +218,15 @@ const SNAPSHOTS = {
   heading: () => snapGrid(["light", "dark"].map((key) => snap(key,
     `<div style="width:100%">${headingVariants.map((v) => `<div style="outline:1px dashed ${cval("screen-border-color", key)}"><div style="font:${sval(`heading-${v}-text-typography`)};margin-block:calc((${sval(`heading-${v}-block-size-spacing`)} - 1lh) / 2)">heading-${v}</div></div>`).join("")}</div>`,
     headingVariants.flatMap((v) => [`heading-${v}-text-typography`, `heading-${v}-block-size-spacing`])))),
-  card: () => snapGrid(["light", "dark"].map((key) => snap(key,
-    `<div style="background:${cval("card-surface-color", key)};border:${sval("card-border-width")} solid ${cval("card-border-color", key)};border-radius:${sval("card-rounded")};padding:${sval("card-padding-spacing")};box-shadow:${sval("card-shadow")}">card — 対象の要約と詳細への入り口</div>`, ["card-surface-color","card-border-color","card-border-width","card-rounded","card-padding-spacing","card-shadow"]))),
+  card: () => snapGrid(["light", "hover-light", "active-light", "dark", "hover-dark", "active-dark"].map((key) => snap(key,
+    `<div style="background:${cval("card-surface-color", key)};color:${cval("on-card-color", key)};border:${sval("card-border-width")} solid ${cval("card-border-color", key)};border-radius:${sval("card-rounded")};padding:${sval("card-padding-spacing")};box-shadow:${sval("card-shadow")}">card — 対象の要約と詳細への入り口</div>`, ["on-card-color","card-surface-color","card-border-color","card-border-width","card-rounded","card-padding-spacing","card-shadow"]))),
   badge: () => variantsOf("badge").map((v) => snapGrid(["light", "dark"].map((key) => snap(key,
-    `<span style="background:${cval(`badge-${v}-surface-color`, key)};color:${cval(`badge-${v}-text-color`, key)};font:${sval(`badge-${v}-text-typography`)};border-radius:${sval(`badge-${v}-rounded`)};padding:${sval(`badge-${v}-padding-block-spacing`)} ${sval(`badge-${v}-padding-inline-spacing`)}">${v}</span>`, [`badge-${v}-surface-color`,`badge-${v}-text-color`,`badge-${v}-text-typography`,`badge-${v}-rounded`,`badge-${v}-padding-block-spacing`,`badge-${v}-padding-inline-spacing`])))).join(""),
+    `<span style="background:${cval(`badge-${v}-surface-color`, key)};color:${cval(`on-badge-${v}-color`, key)};font:${sval(`badge-${v}-text-typography`)};border-radius:${sval(`badge-${v}-rounded`)};padding:${sval(`badge-${v}-padding-block-spacing`)} ${sval(`badge-${v}-padding-inline-spacing`)}">${v}</span>`, [`badge-${v}-surface-color`,`on-badge-${v}-color`,`badge-${v}-text-typography`,`badge-${v}-rounded`,`badge-${v}-padding-block-spacing`,`badge-${v}-padding-inline-spacing`])))).join(""),
   input: () => ["light", "dark"].map((th) => snapGrid(["", "hover-", "focus-", "disabled-", "invalid-"].map((st) => {
     const key = `${st}${th}`;
     const focus = st === "focus-";
-    const base = ["input-surface-color", "input-border-color", "input-border-width", "input-text-color", "input-placeholder-color", "input-text-typography", "input-rounded", "input-padding-block-spacing", "input-padding-inline-spacing"];
-    const style = `background:${cval("input-surface-color", key)};color:${cval("input-text-color", key)};border:${sval("input-border-width")} solid ${cval("input-border-color", key)};font:${sval("input-text-typography")};border-radius:${sval("input-rounded")};padding:${sval("input-padding-block-spacing")} ${sval("input-padding-inline-spacing")};width:100%;box-sizing:border-box${focus ? ";outline:auto;outline-offset:2px" : ""}`;
+    const base = ["input-surface-color", "input-border-color", "input-border-width", "on-input-color", "input-placeholder-color", "input-text-typography", "input-rounded", "input-padding-block-spacing", "input-padding-inline-spacing"];
+    const style = `background:${cval("input-surface-color", key)};color:${cval("on-input-color", key)};border:${sval("input-border-width")} solid ${cval("input-border-color", key)};font:${sval("input-text-typography")};border-radius:${sval("input-rounded")};padding:${sval("input-padding-block-spacing")} ${sval("input-padding-inline-spacing")};width:100%;box-sizing:border-box${focus ? ";outline:auto;outline-offset:2px" : ""}`;
     return snap(key,
       `<input readonly value="入力済みの文字" style="${style}"><input readonly placeholder="placeholder" class="ph-${key.endsWith("dark") ? "dark" : "light"}" style="${style}">`,
       base);
@@ -247,8 +237,8 @@ const SNAPSHOTS = {
 const chromeVars = `    --color-background: var(--screen-background-color);
     --color-surface: var(--screen-surface-color);
     --color-border: var(--screen-border-color);
-    --color-text: var(--screen-text-color);
-    --color-text-muted: var(--screen-text-muted-color);
+    --color-text: var(--on-screen-color);
+    --color-text-muted: var(--on-screen-muted-color);
     --color-primary: var(--screen-accent-color);`;
 const shadowVars = (dark) => Object.entries(shadows).map(([k, v]) =>
   dark ? `    --shadow-${k}: ${v.replace(/rgb\(0 0 0 \/ [\d.]+\)/, (mm) => mm.replace(/[\d.]+\)$/, "0.5)"))};`
@@ -425,7 +415,7 @@ ${strip({ steps })}
 
   <section id="components">
     <h2 class="section-title">Components（意味の完成点）</h2>
-    <p class="section-note">component×部位（×variant）で値が一意に決まる行を明示定義する。色は役割層トークンへの参照、非色（typography / rounded / spacing / shadow / border-width）は尺度のキーを直接参照。theme / state（hover / focus）は名前へ焼き付けない分岐キーで、以下は全分岐（variant × theme × state）の静的スナップショット。</p>
+    <p class="section-note">component×部位（×variant）で値が一意に決まる行を明示定義する。色は役割層トークンへの参照、非色（typography / rounded / spacing / shadow / border-width）は尺度のキーを直接参照。theme / state は名前へ焼き付けない分岐キーで、以下は全分岐の静的スナップショット。</p>
 ${Object.keys(compGroups).map((g) => `    <h3 class="sub-name" id="comp-${g}">${g}</h3>
 ${SNAPSHOTS[g] ? SNAPSHOTS[g]() : ""}`).join("\n")}
   </section>
