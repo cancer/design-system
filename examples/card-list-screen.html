@@ -14,7 +14,7 @@
         margin: 0;
         background: var(--screen-background-color);
         color: var(--screen-text-color);
-        font-family: var(--font-sans);
+        font: var(--paragraph-text-typography);
       }
 
       main {
@@ -31,6 +31,8 @@
 
       .page-intro {
         display: grid;
+        min-inline-size: 0;
+        max-inline-size: 100%;
         gap: var(--spacing-lg);
       }
 
@@ -41,6 +43,7 @@
 
       .intro-copy {
         margin: 0;
+        max-inline-size: 100%;
         font: var(--paragraph-text-typography);
         text-indent: var(--paragraph-indent-spacing);
       }
@@ -57,6 +60,10 @@
         text-decoration: none;
       }
 
+      .primary-action:hover {
+        background: var(--button-primary-surface-color-hover);
+      }
+
       .book-section {
         margin-block-start: var(--spacing-3xl);
       }
@@ -67,14 +74,35 @@
       }
 
       .book-list {
-        display: grid;
+        margin: var(--spacing-lg) 0 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .list-horizontal {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
         gap: var(--spacing-lg);
-        margin-block-start: var(--spacing-lg);
+      }
+
+      .list-horizontal > li {
+        inline-size: max-content;
+        max-inline-size: 100%;
+        min-inline-size: 0;
+      }
+
+      .list-vertical {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-lg);
       }
 
       .book-card {
         display: grid;
         gap: var(--spacing-sm);
+        inline-size: max-content;
+        max-inline-size: 100%;
         padding: var(--card-padding-spacing);
         border: var(--card-border-width) solid var(--card-border-color);
         border-radius: var(--card-rounded);
@@ -91,7 +119,7 @@
       .book-card-heading {
         display: flex;
         flex-wrap: wrap;
-        align-items: center;
+        align-items: baseline;
         gap: var(--spacing-sm);
       }
 
@@ -100,19 +128,23 @@
         font: var(--heading-regular-text-typography);
       }
 
-      .book-author {
+      .book-author,
+      .finished-book-author,
+      .finished-book time {
         color: var(--screen-text-muted-color);
         font: var(--typography-body-weak);
       }
 
-      .book-summary {
-        margin: 0;
-        font: var(--paragraph-text-typography);
+      .book-progress {
+        font: var(--typography-body-regular);
       }
 
       .badge {
         display: inline-flex;
         align-items: center;
+      }
+
+      .badge-neutral {
         padding: var(--badge-neutral-padding-block-spacing) var(--badge-neutral-padding-inline-spacing);
         border-radius: var(--badge-neutral-rounded);
         background: var(--badge-neutral-surface-color);
@@ -120,12 +152,25 @@
         font: var(--badge-neutral-text-typography);
       }
 
-      .badge-success {
-        padding: var(--badge-success-padding-block-spacing) var(--badge-success-padding-inline-spacing);
-        border-radius: var(--badge-success-rounded);
-        background: var(--badge-success-surface-color);
-        color: var(--badge-success-text-color);
-        font: var(--badge-success-text-typography);
+      .finished-book {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        column-gap: var(--spacing-lg);
+        row-gap: var(--spacing-sm);
+      }
+
+      .finished-book-title {
+        color: var(--link-text-color);
+        text-decoration: underline;
+      }
+
+      .finished-book-title:hover {
+        color: var(--link-text-color-hover);
+      }
+
+      .finished-book-title:active {
+        color: var(--link-text-color-active);
       }
 
       @media (max-width: 48rem) {
@@ -133,8 +178,23 @@
           padding-inline: var(--spacing-md);
         }
 
+        .page-intro {
+          inline-size: 100%;
+        }
+
         .page-header {
           align-items: flex-start;
+        }
+
+        .list-horizontal {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+
+        .finished-book {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: var(--spacing-sm);
         }
       }
     </style>
@@ -144,61 +204,79 @@
       <header class="page-header">
         <div class="page-intro">
           <h1>読書ログ</h1>
-          <p class="intro-copy">読みたい本から読み終えた本まで、いまの読書をまとめています。気になった一節や、次に開く本もここから確認できます。</p>
+          <p class="intro-copy">読みかけの本の続きを読み、読み終えた本を振り返ります。</p>
         </div>
         <a class="primary-action" href="./books/new.html">本を追加</a>
       </header>
 
       <section class="book-section" aria-labelledby="reading-heading">
         <h2 id="reading-heading">読んでいる本</h2>
-        <div class="book-list">
-          <a class="book-card" href="./books/kagami-no-kojo.html">
-            <div class="book-card-heading">
-              <h3 class="book-title">かがみの孤城</h3>
-              <span class="badge">読書中</span>
-            </div>
-            <span class="book-author">辻村深月</span>
-            <p class="book-summary">312ページ中184ページまで。放課後の場面が気に入って、ゆっくり読み返しています。</p>
-          </a>
-          <a class="book-card" href="./books/yoru-to-kiri.html">
-            <div class="book-card-heading">
-              <h3 class="book-title">夜と霧</h3>
-              <span class="badge badge-neutral">中断中</span>
-            </div>
-            <span class="book-author">ヴィクトール・E・フランクル 著／池田香代子 訳</span>
-            <p class="book-summary">第二部の手前でひと休み中。今週末に続きを読む予定です。</p>
-          </a>
-          <a class="book-card" href="./books/tsuki-to-sixpence.html">
-            <div class="book-card-heading">
-              <h3 class="book-title">月と六ペンス</h3>
-              <span class="badge">読書中</span>
-            </div>
-            <span class="book-author">サマセット・モーム 著／金原瑞人 訳</span>
-            <p class="book-summary">旅先で読み始めました。あと少しで読み終わりそうです。</p>
-          </a>
-        </div>
+        <ul class="book-list list-horizontal">
+          <li>
+            <a class="book-card" href="./books/kagami-no-kojo.html">
+              <div class="book-card-heading">
+                <h3 class="book-title">かがみの孤城</h3>
+              </div>
+              <span class="book-author">辻村深月</span>
+              <span class="book-progress">184 / 312ページ</span>
+            </a>
+          </li>
+          <li>
+            <a class="book-card" href="./books/yoru-to-kiri.html">
+              <div class="book-card-heading">
+                <h3 class="book-title">夜と霧</h3>
+                <span class="badge badge-neutral">中断中</span>
+              </div>
+              <span class="book-author">ヴィクトール・E・フランクル</span>
+              <span class="book-progress">76 / 200ページ</span>
+            </a>
+          </li>
+          <li>
+            <a class="book-card" href="./books/tsuki-to-sixpence.html">
+              <div class="book-card-heading">
+                <h3 class="book-title">月と六ペンス</h3>
+              </div>
+              <span class="book-author">サマセット・モーム</span>
+              <span class="book-progress">121 / 384ページ</span>
+            </a>
+          </li>
+        </ul>
       </section>
 
       <section class="book-section" aria-labelledby="finished-heading">
         <h2 id="finished-heading">読み終えた本</h2>
-        <div class="book-list">
-          <a class="book-card" href="./books/naruse-wa-tenka.html">
-            <div class="book-card-heading">
-              <h3 class="book-title">成瀬は天下を取りにいく</h3>
-              <span class="badge badge-success">読了</span>
-            </div>
-            <span class="book-author">宮島未奈</span>
-            <p class="book-summary">8月に読了。成瀬のまっすぐなところが最後まで心地よかった一冊。</p>
-          </a>
-          <a class="book-card" href="./books/konbini-ningen.html">
-            <div class="book-card-heading">
-              <h3 class="book-title">コンビニ人間</h3>
-              <span class="badge badge-success">読了</span>
-            </div>
-            <span class="book-author">村田沙耶香</span>
-            <p class="book-summary">読み終えたあと、いつものコンビニの景色を少し違って感じました。</p>
-          </a>
-        </div>
+        <ul class="book-list list-vertical">
+          <li class="finished-book">
+            <a class="finished-book-title" href="./books/naruse-wa-tenka.html">成瀬は天下を取りにいく</a>
+            <span class="finished-book-author">宮島未奈</span>
+            <time datetime="2026-11-28">2026年11月28日</time>
+          </li>
+          <li class="finished-book">
+            <a class="finished-book-title" href="./books/konbini-ningen.html">コンビニ人間</a>
+            <span class="finished-book-author">村田沙耶香</span>
+            <time datetime="2026-11-12">2026年11月12日</time>
+          </li>
+          <li class="finished-book">
+            <a class="finished-book-title" href="./books/soshite-baton-wa-watasareta.html">そして、バトンは渡された</a>
+            <span class="finished-book-author">瀬尾まいこ</span>
+            <time datetime="2026-10-30">2026年10月30日</time>
+          </li>
+          <li class="finished-book">
+            <a class="finished-book-title" href="./books/fune-wo-amu.html">舟を編む</a>
+            <span class="finished-book-author">三浦しをん</span>
+            <time datetime="2026-10-18">2026年10月18日</time>
+          </li>
+          <li class="finished-book">
+            <a class="finished-book-title" href="./books/hakase-no-aishita-sushiki.html">博士の愛した数式</a>
+            <span class="finished-book-author">小川洋子</span>
+            <time datetime="2026-10-02">2026年10月2日</time>
+          </li>
+          <li class="finished-book">
+            <a class="finished-book-title" href="./books/umibe-no-kafka.html">海辺のカフカ</a>
+            <span class="finished-book-author">村上春樹</span>
+            <time datetime="2026-09-19">2026年9月19日</time>
+          </li>
+        </ul>
       </section>
     </main>
   </body>
