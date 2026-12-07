@@ -8,6 +8,7 @@
 // このカタログ自身の chrome 色は screen component トークンを参照する（1 消費者としての利用）。
 //
 // usage: node scripts/build-catalog.mjs [path/to/DESIGN.md] [path/to/catalog.html] [path/to/tokens.css]
+// If the fourth argument is omitted, tokens.css goes to <catalog output directory>/examples/tokens.css.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -16,7 +17,9 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = process.argv[2] ? resolve(process.argv[2]) : resolve(ROOT, "DESIGN.md");
 const OUT = process.argv[3] ? resolve(process.argv[3]) : resolve(ROOT, "catalog.html");
-const TOKENS_OUT = process.argv[4] ? resolve(process.argv[4]) : resolve(ROOT, "examples/tokens.css");
+const TOKENS_OUT = process.argv[4]
+  ? resolve(process.argv[4])
+  : resolve(dirname(OUT), "examples/tokens.css");
 
 // ── フロントマター抽出 ────────────────────────────────────────────────
 const raw = readFileSync(SRC, "utf8");
