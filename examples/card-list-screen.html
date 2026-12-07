@@ -30,6 +30,7 @@
 
       .page-header {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
         gap: var(--spacing-xl);
@@ -38,6 +39,7 @@
       .page-intro {
         display: grid;
         gap: var(--spacing-lg);
+        max-inline-size: 100%;
       }
 
       h1 {
@@ -47,6 +49,7 @@
 
       .intro-copy {
         margin: 0;
+        max-inline-size: 100%;
         font: var(--paragraph-text-typography);
         text-indent: var(--paragraph-indent-spacing);
       }
