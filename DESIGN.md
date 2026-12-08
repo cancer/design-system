@@ -170,6 +170,8 @@ components:
   screen-accent-color:
     light: primary-color-700
     dark: primary-color-500
+  section-gap-spacing: 3xl
+  section-group-gap-spacing: lg
   paragraph-text-typography: body-regular
   paragraph-indent-spacing: md
   heading-display-text-typography: display-strong
@@ -185,6 +187,7 @@ components:
     hover-dark: primary-color-400
     active-light: primary-color-900
     active-dark: primary-color-300
+  code-text-typography: code
   button-primary-surface-color:
     enabled-light: primary-color-700
     enabled-dark: primary-color-500
@@ -307,6 +310,8 @@ components:
   note-neutral-rounded: md
   note-neutral-padding-block-spacing: 2xs
   note-neutral-padding-inline-spacing: sm
+  list-vertical-gap-spacing: lg
+  list-horizontal-gap-spacing: lg
   card-surface-color:
     light: neutral-color-50
     dark: neutral-color-900
@@ -479,7 +484,7 @@ typography のトークンは、色と違い**最初から適用対象（文章�
 | `body-weak` | note の状態告知 | `note-success-text-typography`、`note-warning-text-typography`、`note-danger-text-typography`、`note-neutral-text-typography` |
 | `caption-weak` | badge の小さな状態表示 | `badge-success-text-typography`、`badge-warning-text-typography`、`badge-danger-text-typography`、`badge-neutral-text-typography` |
 | `label` | button の文字 | `button-primary-text-typography`、`button-danger-text-typography`、`button-neutral-text-typography` |
-| `code` | コード・識別子などの表示 | なし |
+| `code` | コード・識別子などの表示 | `code-text-typography` |
 
 ## Layout & Spacing
 
@@ -523,19 +528,17 @@ card も component 行を持たない。内側の余白 `md` は上下だけで 
 
 列は `repeat(auto-fill, minmax(min(<列の最小幅>, 100%), 1fr))` で並べる。狭い画面では列数が自動で1列まで減る。`min(..., 100%)` により、列の最小幅より画面が狭くてもはみ出さない。
 
-列の最小幅は、中身に必要な字数を `em` で表す。書影を含む card なら16字分の `16em` が一例である。列間のガターは `lg` とする。card の幅は列が決める（Components 章）。
+列の最小幅は、中身に必要な字数を `em` で表す。書影を含む card なら16字分の `16em` が一例である。列間のガターには `list-horizontal-gap-spacing`（=`lg`）を使う。card の幅は列が決める（Components 章）。
 
 ブレークポイントを使う場合の値、コンテンツの最大幅、行長、ナビの畳み方、列の最小幅はプロジェクトで決める。行長は Typography 章の方針どおり、このファイルでは決めない。列の最小幅は中身に固有であるため、トークンにしない。
 
 ### 要素とセクションの間隔
 
-セクション（見出しで始まるまとまり）の間は `3xl` とする。セクションの中で、まとまり同士の間は `lg` とする。
+セクション（見出しで始まるまとまり）同士の間は `section-gap-spacing` を使う。セクション内のまとまり同士の間は `section-group-gap-spacing` を使う。縦に積む項目の間は `list-vertical-gap-spacing` を使う。
 
 まとまりの中の密接な要素（見出しと本文、card の見出しと要約など）の間は空けない。
 
-セクション間の `3xl` はセクションの外側の空きである。見出しの行取りはセクションの内側で見出しが持つ。両者は足し合わさる。
-
-間隔は2つの要素の関係であり、component の部位ではないため、トークンにしない。
+セクション間の `section-gap-spacing` はセクションの外側の空きである。見出しの行取りはセクションの内側で見出しが持つ。両者は足し合わさる。
 
 ## Elevation & Depth
 
@@ -572,14 +575,16 @@ card も component 行を持たない。内側の余白 `md` は上下だけで 
 値が一意に決まるのは component・部位・役割が揃った点で、ここが**意味の完成点**である。名前から値は導出できないため、1行ずつ明示定義する。トークンは **component（variant があれば variant まで）を単位に完結して定義し、variant 間で行を共有しない**。束ねてよいのは変更理由の共有が確認できた行だけ（共有結合層の条件）。横断で使う component のトークンだけを foundation に置き、プロジェクト固有の component はここへ足さず、消費側で役割層トークン・各尺度を参照して定義する。
 
 - **screen** — 画面。UI 部品ではなく画面上の構造。中身の色は `on-screen-color`、控えめな段は `on-screen-muted-color`。ほかの色の部位は `background` / `surface` / `border` / `accent`（強調テキスト）。非色は `border-width`（=`thin`）
+- **section** — 見出しで始まる画面上のまとまり。非色は `gap-spacing`（=`3xl`。セクション同士の間）と `group-gap-spacing`（=`lg`。セクション内のまとまり同士の間）。まとまりの中は空けない
 - **paragraph** — 本文の段落。非色は `text-typography`（=`body-regular`）・`indent-spacing`（=`md`。全角の字下げ）。段落の間は空けない
 - **heading** — 見出し。variant は `display` / `strong` / `regular`。非色は `text-typography` と `block-size-spacing`（行取りの領域）。値は variant の順に `display-strong` / `heading-strong` / `heading-regular` と `3xl` / `2xl` / `xl`
 - **link** — 本文中の遷移。部位は `text` のみで、書体・サイズは周囲の文に従う（トークンを持たない）。下線を保ち、色だけでリンクを示さない。link の state は `hover` / `active` / `focus`。`visited` は定義しない。慣習の紫に対応する色相族が尺度に無く、`visited` を区別する必要が生じたら族ごと追加する
+- **code** — 文中・ブロックのコード。非色は `text-typography`（=`code`）
 - **icon** — 文中・UI 部品内の図像。色の行は持たず、置かれた component の `on-…-color` を使う。サイズとグリフの語彙・セットは Known Gaps で扱う。プロジェクトで使う場合は `icon-<意味>-glyph` の行を定義し、値にはグリフを一意に指す ID（例 `lucide:thumbs-up`）を使う。描画スタイルの揃った1 セットから選び、混在させない。装飾目的のアイコンは支援技術から隠す（`aria-hidden`）。手順は Iteration Guide に従う
 - **image** — 書影・写真などの画像。正はトークンを持たない。縦横比は中身のドメインで決まり、たとえば書影は文庫判の 1:√2 である。画像を使うプロジェクトは、自分の DESIGN.md の `components` に縦横比・面の色・中身の色の行を定義する（手順は Iteration Guide）。装飾の画像は `aria-hidden` にする。`card-rounded` など他の component の行は借りない
 - **button** — 操作。variant は役割そのもの（`primary` / `danger` / `neutral`）。中身の色は `on-button-<variant>-color`。背景の色の部位は `surface`。非色は `text-typography`=`label`・`rounded`=`md`・`padding-block`/`padding-inline`=`2xs`/`sm`・`target-size`=`minimum`。button の state は `hover` / `active` / `focus` / `disabled`
 - **note** — 状態の告知面。variant は状態役割（`success` / `warning` / `danger` / `neutral`）。中身の色は `on-note-<variant>-color`。ほかの色の部位は `surface` / `border`。非色は `text-typography`（=`body-weak`）・`rounded`（=`md`）・`border-width`（=`thin`）。余白は `padding-block` / `padding-inline`（=`2xs` / `sm`）
-- **list** — 項目の集まり。variant は項目の並ぶ向きで、`vertical`（縦に積む）/ `horizontal`（横に並べ、置き場所に収まらなければ折り返す）。定義するのは並ぶ向きだけで、項目の大きさや見た目は項目の側が決める。トークンは持たない
+- **list** — 項目の集まり。variant は項目の並ぶ向きで、`vertical`（縦に積む）/ `horizontal`（横に並べ、置き場所に収まらなければ折り返す）。項目の大きさや見た目は項目の側が決める。非色は `vertical-gap-spacing`（=`lg`。縦に積む項目の間）と `horizontal-gap-spacing`（=`lg`。横に並ぶ項目の間で、グリッドのガターでもある）
 - **card** — 1つの対象を要約し、その対象への操作の入り口となるまとまり。幅は、置かれたレイアウトのグリッドの列が決める（要約の中身からは決めない）。中身の色は `on-card-color`、控えめな段は `on-card-muted-color`。card 自身が操作部品のときは、state として `hover` / `active` を持ち、`border` の色で示す。部位は `surface` / `border`。screen の地からの分離は `surface` の地と `border` で示す（Elevation & Depth の面の分離）。非色は `rounded`（=`md`）・`border-width`（=`thin`）・`padding`（=`md`）
 - **badge** — 小さな状態表示。variant は状態役割（note と同じ4種）。中身の色は `on-badge-<variant>-color`。背景の色の部位は `surface`。非色は `text-typography`（=`caption-weak`）、`rounded`（=`sm`。Shapes の「小要素」）。余白は `padding-block` / `padding-inline`（=`2xs` / `sm`）
 - **input** — 入力欄。中身の色は `on-input-color`。ほかの色の部位は `surface` / `border` / `placeholder`。非色は `text-typography`=`body-regular`・`rounded`=`sm`・`border-width`=`thin`・`target-size`=`minimum`。余白は `padding-block` / `padding-inline`（=`2xs` / `sm`）。input の state は `hover` / `focus` / `disabled` / `invalid`
@@ -623,7 +628,7 @@ state 間の差に 3:1 は要らない。
 ### Do
 
 - `primary`（強調の役割）は主要アクション1つに集中させる。画面内で多用すると主張が薄まる
-- 縦に要素を積む間は、セクションの間を `3xl`、まとまり同士を `lg` とし、まとまりの中は空けない。本文の行の位置を崩さない
+- 縦に要素を積む間は、セクション間に `section-gap-spacing`、まとまり同士に `section-group-gap-spacing` を使い、まとまりの中は空けない。本文の行の位置を崩さない
 - 書体は sans（`system-ui`）+ mono（`code` の `ui-monospace`）の2種に留める。強調は太さ（`fontWeight`）と大きさで作る
 - 角丸は `rounded` スケールに揃える。近い要素で半径を変えない
 
