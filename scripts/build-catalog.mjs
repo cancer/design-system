@@ -266,11 +266,17 @@ const snapGrid = (tiles) => `    <div class="snap-grid">\n${tiles.join("\n")}\n 
 const SNAPSHOTS = {
   screen: () => snapGrid(["light", "dark"].map((key) => snap(key,
     `<div style="display:grid;gap:${spacing.xs};width:100%"><span>text</span><span style="color:${cval("on-screen-muted-color", key)}">text-muted</span><span style="color:${cval("screen-accent-color", key)}">accent</span><div style="background:${cval("screen-surface-color", key)};border:${sval("screen-border-width")} solid ${cval("screen-border-color", key)};border-radius:${rounded.sm};padding:${spacing.xs} ${spacing.sm}">surface / border</div></div>`, ["on-screen-color","on-screen-muted-color","screen-accent-color","screen-background-color","screen-surface-color","screen-border-color","screen-border-width"]))),
+  section: () => snapGrid(["light", "dark"].map((key) => snap(key,
+    `<div style="width:100%"><section style="display:grid;gap:${sval("section-group-gap-spacing")};outline-style:dashed;outline-color:${cval("screen-border-color", key)}"><div><strong>セクションの見出し</strong><div>導入文</div></div><div>別のまとまり</div></section><section style="outline-style:dashed;outline-color:${cval("screen-border-color", key)};margin-block-start:${sval("section-gap-spacing")}"><strong>次のセクションの見出し</strong></section></div>`,
+    ["screen-border-color", "section-gap-spacing", "section-group-gap-spacing"]))),
   link: () => ["light", "dark"].map((th) => snapGrid(["enabled", "hover", "active", "focus"].map((st) => {
     const key = st === "enabled" ? "enabled-" + th : st + "-" + th;
     const style = `color:${cval("link-text-color", key)};text-decoration:underline${st === "focus" ? ";outline:auto;outline-offset:2px" : ""}`;
     return snap(key, `本文の中の<a href="#link" style="${style}">リンク</a>はこう見える。`, ["link-text-color"]);
   }))).join(""),
+  code: () => snapGrid(["light", "dark"].map((key) => snap(key,
+    `本文の中の<code style="font:${sval("code-text-typography")}">console.log(value)</code>を読む。`,
+    ["code-text-typography"]))),
   button: () => variantsOf("button").map((v) => {
     const targetSizeName = `button-${v}-target-size`;
     const base = [`button-${v}-surface-color`, `on-button-${v}-color`, `button-${v}-text-typography`, `button-${v}-rounded`, `button-${v}-padding-block-spacing`, `button-${v}-padding-inline-spacing`, `button-${v}-cursor`];
@@ -287,6 +293,9 @@ const SNAPSHOTS = {
   }).join(""),
   note: () => variantsOf("note").map((v) => snapGrid(["light", "dark"].map((key) => snap(key,
     `<div style="background:${cval(`note-${v}-surface-color`, key)};border:${sval(`note-${v}-border-width`)} solid ${cval(`note-${v}-border-color`, key)};color:${cval(`on-note-${v}-color`, key)};font:${sval(`note-${v}-text-typography`)};border-radius:${sval(`note-${v}-rounded`)};padding:${sval(`note-${v}-padding-block-spacing`)} ${sval(`note-${v}-padding-inline-spacing`)};width:100%"><b>${v}</b> — ${NOTE_SAMPLE[v] || ""}</div>`, [`note-${v}-surface-color`,`note-${v}-border-color`,`note-${v}-border-width`,`on-note-${v}-color`,`note-${v}-text-typography`,`note-${v}-rounded`,`note-${v}-padding-block-spacing`,`note-${v}-padding-inline-spacing`])))).join(""),
+  list: () => snapGrid(["light", "dark"].map((key) => snap(key,
+    `<div style="display:grid;gap:${sval("list-vertical-gap-spacing")};width:100%"><div style="display:grid;gap:${sval("list-vertical-gap-spacing")}"><div style="outline-style:dashed;outline-color:${cval("screen-border-color", key)}">縦の項目 A</div><div style="outline-style:dashed;outline-color:${cval("screen-border-color", key)}">縦の項目 B</div></div><div style="display:flex;flex-wrap:wrap;gap:${sval("list-horizontal-gap-spacing")}"><div style="outline-style:dashed;outline-color:${cval("screen-border-color", key)}">横の項目 A</div><div style="outline-style:dashed;outline-color:${cval("screen-border-color", key)}">横の項目 B</div></div></div>`,
+    ["screen-border-color", "list-vertical-gap-spacing", "list-horizontal-gap-spacing"]))),
   paragraph: () => snapGrid(["light", "dark"].map((key) => snap(key,
     `<div style="width:100%">${PARAGRAPH_SAMPLE.map((t) => `<p style="font:${sval("paragraph-text-typography")};text-indent:${sval("paragraph-indent-spacing")};margin:0">${t}</p>`).join("")}</div>`,
     ["paragraph-text-typography", "paragraph-indent-spacing"]))),
