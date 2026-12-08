@@ -17,7 +17,7 @@ user-invocable: true
 
 - **primitive スケール**（`colors`。`blue-500` のように色相＋段）。OKLCH で生成し、値の源はここだけ
 - **role → スケールの薄い参照**（`roles`。`primary: blue` のように役割へ色相族を割り当てる。役割層トークン `<役割>-color-<段>` はここから機械的に導出される）
-- **component トークン**（`components`。意味の完成点。横断 component（screen / button / note …）×部位で値が一意に決まる行を明示定義する。色の行は役割層トークンだけを参照し、light / dark は名前に焼き付けない分岐キー。非色の行（typography / rounded / spacing / shadow）は尺度のキーを直接参照し、分岐を持たない）
+- **component トークン**（`components`。意味の完成点。横断 component（screen / button / note …）×部位で値が一意に決まる行を明示定義する。行は条件（theme・state）ごとに値を持ち、キーにはその値を決める条件を書く。色の行は役割層トークンだけを参照する。色でない行（typography / rounded / spacing / shadow）は theme で値が変わらず、尺度のキーを直接参照する。cursor の値には CSS の cursor キーワードを書く）
 
 現時点で役割が定義されているのは色（色相族への割り当て）だけ。役割の無い値種別には役割層トークンが存在しないため、非色の行は尺度を直接参照する（非色の役割が必要になれば `roles` に足して拡張する）。役割と component の間の共有結合（semantic）層は、複数 component が変更理由を共有する行が現れるまで作らない。プロジェクト固有 component の resolve は消費側の範囲で、DESIGN.md には持ち込まない。詳細は `DESIGN.md` のデザイントークン章（値の尺度 / Roles / Components）と Maintenance 章を正とする。フロントマターと節は層の順（尺度 → roles → components）に並べる。
 
@@ -32,7 +32,7 @@ user-invocable: true
 1. **変更を DESIGN.md に入れる。** トークンはフロントマター（`colors` / `roles` / `components` / `typography` / `rounded` / `spacing`）へ書く。shadow だけは本文の CSS フェンスへ書く（フロントマター仕様に elevation 型が無いため）
    - primitive を足すときは OKLCH で、色相 H 固定・明度 L を既存の段に合わせる（`DESIGN.md:391`）
    - role は `roles` に「役割: スケール名」で書く。段は書かない
-   - component トークンは `components` に「`<component>(-<variant>)(-<部位>)-<値種別>`」で書く。**component（×variant）単位で完結させ、variant 間で行を共有しない**（非色も variant ごとに定義する）。色の行は役割層トークン `<役割>-color-<段>` への参照のみ（primitive 直接参照は不可）で、`light:` / `dark:` の両分岐が必須。state は `<state>-light:` / `<state>-dark:` の分岐キーで足す（例 `hover-light`）。非色の行は尺度のキー（`md` / `body-sm` 等）を直接書き、分岐を持たない
+   - component トークンは `components` に「`<component>(-<variant>)(-<部位>)-<値種別>`」で書く。**component（×variant）単位で完結させ、variant 間で行を共有しない**（非色も variant ごとに定義する）。中身（文字と icon）の色は別の形 `on-<component>(-<variant>)-color` をとり、その component の上に置かれる中身の色を表す。控えめな段は `on-<component>-muted-color`。色の行は役割層トークン `<役割>-color-<段>` への参照のみ（primitive 直接参照は不可）。state を持つ色の行は `<state>-<theme>:` の形とし、`enabled-light:` / `enabled-dark:` を必ず含める。state を持たない色の行は `light:` / `dark:` を使う。色でない行は文字列または state 名のキーを使い、state を持つ行には `enabled:` を必ず含める。cursor の値には CSS の cursor キーワードを書く
 2. **カタログを再生成する。** リポジトリルートで `npm run build:catalog`（= `node scripts/build-catalog.mjs`）
 3. **整合を検証する。** 次がすべて満たされること
    - 生成ログの件数（primitive / roles / components / type / spacing / radius / shadow）が意図と一致
@@ -73,5 +73,6 @@ user-invocable: true
 ## 仕組み（参照）
 
 - 生成器: `scripts/build-catalog.mjs`。DESIGN.md のフロントマターから依存パッケージ無しで `catalog.html` を生成する。カタログ自身の chrome 色は screen component トークンを参照する。トークン値は一切ハードコードしない
-- AA 検証器: `scripts/check-contrast.mjs`。`components` から文字ペア（4.5:1）と card / input の border×隣接色（surface・screen-background、3:1）を抽出する。OKLCH→sRGB 変換で比を計算する
+- 同じ `build:catalog` の実行で `examples/tokens.css` も生成する。DESIGN.md からの派生物なので手編集しない
+- AA 検証器: `scripts/check-contrast.mjs`。`components` から文字色×地色を抽出し、4.5:1 を検証する。中身の色は `on` / `on-muted`、前景部位は `text` / `accent` / `placeholder`。card / input は border と隣接色（surface・screen-background）の比を 3:1 で検証する。OKLCH→sRGB 変換で比を計算する
 - 生成器のテンプレートを直す必要が出た場合（新しいトークン「型」を足す等）は、値ではなく構造だけを足す

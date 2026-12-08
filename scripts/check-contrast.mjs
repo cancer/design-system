@@ -2,7 +2,7 @@
 // DESIGN.md の components から文字色×地色（4.5:1）と操作部品の border×隣接色（3:1）を機械検証する。
 // トークンの「値」はこのファイルに一切書かない。すべて DESIGN.md から読む。依存パッケージ無し。
 //
-// 文字ペア: 同じ group 内で、前景部位（text / text-muted / accent / placeholder）×
+// 文字ペア: 同じ group 内で、中身の色（on / on-muted）と前景部位（text / accent / placeholder）×
 // 地部位（surface / background）の全組み合わせ × theme。地を持たない group は screen の地を使う。
 // 非テキストペア: card / input の border を同 group の surface と screen-background 上で検証する。
 // screen は画面上の構造、note-success / note-warning / note-danger / note-neutral は告知面のため除外。
@@ -26,7 +26,7 @@ for (const m of fm[1].matchAll(/^ {2}([a-z]+-\d+):\s*"(oklch\([^)]+\))"/gm)) col
 const rolesMap = {};
 const rolesBlock = fm[1].match(/^roles:\n((?: {2}.*\n?)*)/m);
 for (const m of (rolesBlock?.[1] || "").matchAll(/^ {2}([\w-]+):\s*([\w-]+)/gm)) rolesMap[m[1]] = m[2];
-const components = {}; // name -> {light, dark, <state>-light, <state>-dark, …}
+const components = {}; // 色の行 name -> {light, dark, <state>-light, <state>-dark, …}
 const compBlock = fm[1].match(/^components:\n((?: {2,}.*\n?)*)/m);
 let cur = null;
 for (const line of (compBlock?.[1] || "").split("\n")) {
@@ -64,21 +64,36 @@ const contrast = (fg, bg) => {
 };
 
 // ── グループ化してペアを列挙 ──────────────────────────────────────────
-const FG_PARTS = ["text-muted", "text", "accent", "placeholder"];
+const FG_PARTS = ["on-muted", "on", "text", "accent", "placeholder"];
 const BG_PARTS = ["surface", "background"];
 const partOf = (name) => {
+  let m;
+  if ((m = name.match(/^on-(.+)-muted-color$/))) return { group: m[1], part: "on-muted" };
+  if ((m = name.match(/^on-(.+)-color$/))) return { group: m[1], part: "on" };
   const stem = name.replace(/-color$/, "");
-  for (const p of [...FG_PARTS, ...BG_PARTS, "border"]) if (stem.endsWith(`-${p}`)) return { group: stem.slice(0, -p.length - 1), part: p };
+  for (const p of ["text", "accent", "placeholder", ...BG_PARTS, "border"]) if (stem.endsWith(`-${p}`)) return { group: stem.slice(0, -p.length - 1), part: p };
   throw new Error(`部位を特定できないトークン名: ${name}`);
 };
 const groups = {};
 for (const name of Object.keys(components)) {
+  if (!name.endsWith("-color")) continue;
   const { group, part } = partOf(name);
   (groups[group] ||= {})[part] = name;
 }
 
-// state 分岐（<state>-light 等）も検証する。fg 側に同じ分岐が無ければ同 theme の基本値に落とす。
-const themeOf = (key) => (key.endsWith("dark") ? "dark" : "light");
+// 条件の値は state-theme → state → enabled-theme → enabled → theme の順で探す。
+function conditionValue(values, key) {
+  const condition = key.match(/^([a-z]+)-(light|dark)$/);
+  const candidates = condition
+    ? [key, condition[1], "enabled-" + condition[2], "enabled", condition[2]]
+    : key === "light" || key === "dark"
+      ? ["enabled-" + key, "enabled", key]
+      : [key, "enabled"];
+  for (const candidate of candidates) {
+    if (values[candidate] !== undefined) return values[candidate];
+  }
+  throw new Error(`条件 "${key}" に対応する色の値が無い`);
+}
 const AA = 4.5;
 const NON_TEXT_AA = 3;
 const NON_TEXT_GROUPS = new Set(["card", "input"]);
@@ -103,17 +118,22 @@ for (const [group, parts] of Object.entries(groups)) {
       if (!parts[fgPart] || !parts[bgPart]) continue;
       const fgTok = components[parts[fgPart]];
       const bgTok = components[parts[bgPart]];
-      const keys = [...new Set([...Object.keys(fgTok), ...Object.keys(bgTok)])];
+      const keySet = new Set([...Object.keys(fgTok), ...Object.keys(bgTok)]);
+      for (const theme of ["light", "dark"]) {
+        if (keySet.has("enabled-" + theme)) keySet.delete(theme);
+      }
+      const keys = [...keySet];
       for (const key of keys) {
         if (key.startsWith("disabled")) continue; // WCAG: inactive UI component はコントラスト要件の対象外
 
-        const fg = resolveRole(fgTok[key] ?? fgTok[themeOf(key)]);
-        const bg = resolveRole(bgTok[key] ?? bgTok[themeOf(key)]);
+        const fg = resolveRole(conditionValue(fgTok, key));
+        const bg = resolveRole(conditionValue(bgTok, key));
         const c = contrast(fg, bg);
         checked++;
         const ok = c >= AA;
         if (!ok) fail++;
-        console.log(`${ok ? "PASS" : "FAIL"} ${c.toFixed(2).padStart(5)} ${key.padEnd(11)} ${group}: ${fgPart} on ${bgPart}`);
+        const fgLabel = fgPart === "on" || fgPart === "on-muted" ? parts[fgPart] : fgPart;
+        console.log(`${ok ? "PASS" : "FAIL"} ${c.toFixed(2).padStart(5)} ${key.padEnd(11)} ${group}: ${fgLabel} on ${bgPart}`);
       }
     }
   }
@@ -132,8 +152,8 @@ for (const [group, parts] of Object.entries(groups)) {
     for (const key of Object.keys(borderTok)) {
       if (key.startsWith("disabled")) continue;
 
-      const border = resolveRole(borderTok[key]);
-      const bg = resolveRole(bgTok[key] ?? bgTok[themeOf(key)]);
+      const border = resolveRole(conditionValue(borderTok, key));
+      const bg = resolveRole(conditionValue(bgTok, key));
       const c = contrast(border, bg);
       checked++;
       const ok = c >= NON_TEXT_AA;

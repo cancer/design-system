@@ -7,15 +7,19 @@
 // 共有結合（semantic）層は共有される行が現れるまで作らない。
 // このカタログ自身の chrome 色は screen component トークンを参照する（1 消費者としての利用）。
 //
-// usage: node scripts/build-catalog.mjs [path/to/DESIGN.md] [path/to/catalog.html]
+// usage: node scripts/build-catalog.mjs [path/to/DESIGN.md] [path/to/catalog.html] [path/to/tokens.css]
+// If the fourth argument is omitted, tokens.css goes to <catalog output directory>/examples/tokens.css.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = process.argv[2] ? resolve(process.argv[2]) : resolve(ROOT, "DESIGN.md");
 const OUT = process.argv[3] ? resolve(process.argv[3]) : resolve(ROOT, "catalog.html");
+const TOKENS_OUT = process.argv[4]
+  ? resolve(process.argv[4])
+  : resolve(dirname(OUT), "examples/tokens.css");
 
 // ── フロントマター抽出 ────────────────────────────────────────────────
 const raw = readFileSync(SRC, "utf8");
@@ -105,16 +109,15 @@ const roleScales = Object.entries(rolesMap).map(([role, family]) => {
 });
 // component トークンを component 名でグループ化（screen / button / note …）
 const compGroups = {};
-for (const [k, t] of Object.entries(components)) (compGroups[k.split("-")[0]] ||= []).push([k, t]);
-// button / note 等の variant（色の行の命名 <component>-<variant>-<部位>-color から抽出。非色の行は含めない）
+const componentOf = (name) => name.startsWith("on-") ? name.split("-")[1] : name.split("-")[0];
+for (const [k, t] of Object.entries(components)) (compGroups[componentOf(k)] ||= []).push([k, t]);
+// button / note 等の variant は各 surface-color 行から抽出する。
 const variantsOf = (comp) => [...new Set(Object.entries(components)
-  .filter(([k, t]) => k.startsWith(`${comp}-`) && typeof t === "object").map(([k]) => k.split("-")[1]))];
+  .filter(([k, t]) => k.startsWith(comp + "-") && k.endsWith("-surface-color") && typeof t === "object").map(([k]) => k.split("-")[1]))];
 // heading は色の行を持たないため、variant を text-typography の行から抽出する
 const headingVariants = Object.keys(components).filter((k) => /^heading-.+-text-typography$/.test(k)).map((k) => k.slice("heading-".length, -"-text-typography".length));
 const PARAGRAPH_SAMPLE = ["段落の先頭は全角で字下げする。段落の間は空けず、行間だけで続ける。", "次の段落も同じ字下げで始まる。"];
 const NOTE_SAMPLE = { success: "保存しました。", warning: "未保存の変更があります。", danger: "この操作は取り消せません。", neutral: "補足: カタログは派生物。手編集しない。" };
-// icon のデモ用ダミーグリフ（サンプルコンテンツ。グリフの語彙は正に無く、プロジェクト側 DESIGN.md が定義する）
-const ICON_SAMPLE = `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.125em"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-6"/></svg>`;
 
 // ── 役割層トークン <役割>-color-<段> を roles 経由で primitive へ解決 ──
 const ROLE_TOKEN_RE = /^([a-z]+)-color-(\d+)$/;
@@ -128,9 +131,37 @@ function resolveRoleToken(ref, ctx) {
   return value;
 }
 
+const CURSOR_VALUE_RE = /^[a-z]+(-[a-z]+)*$/;
+function resolveCursorValue(name, value) {
+  if (!CURSOR_VALUE_RE.test(String(value))) {
+    throw new Error("components." + name + ": 不正な cursor 値 \"" + value + "\"");
+  }
+  return value;
+}
+
+function conditionShape(name, values) {
+  const keys = Object.keys(values);
+  const themeOnly = keys.length === 2 && ["light", "dark"].every((key) => keys.includes(key));
+  const stateOnly = keys.length > 0
+    && keys.includes("enabled")
+    && keys.every((key) => /^[a-z]+$/.test(key) && !["light", "dark"].includes(key));
+  const stateThemeKeys = keys.map((key) => key.match(/^([a-z]+)-(light|dark)$/));
+  const states = [...new Set(stateThemeKeys.filter(Boolean).map((match) => match[1]))];
+  const stateTheme = keys.length > 0
+    && stateThemeKeys.every((match) => match && !["light", "dark"].includes(match[1]))
+    && keys.includes("enabled-light")
+    && keys.includes("enabled-dark")
+    && states.every((state) => keys.includes(state + "-light") && keys.includes(state + "-dark"));
+  const matches = [themeOnly, stateOnly, stateTheme].filter(Boolean).length;
+  if (matches !== 1) {
+    throw new Error("components." + name + ": キーを theme だけ、state だけ、state × theme のいずれかにそろえる");
+  }
+  return themeOnly ? "theme" : stateOnly ? "state" : "stateTheme";
+}
+
 // ── component トークンを CSS 変数へ ──────────────────────────────────
-// 色の行は {light, dark} の分岐オブジェクト（役割層トークン参照）。
-// 非色の行は文字列で、名前の値種別 suffix が示す尺度のキーを直接参照する。
+// 色の行は theme または state × theme の条件キーを持つ。
+// 色でない行は文字列、または state のキーを持つ。
 const fontShorthand = (t) => `${t.fontWeight} ${t.fontSize}/${t.lineHeight} ${/mono/.test(t.fontFamily) ? "var(--font-mono)" : "var(--font-sans)"}`;
 function resolveScaleToken(name, key) {
   const pick = (scale, kind) => {
@@ -142,42 +173,83 @@ function resolveScaleToken(name, key) {
   if (name.endsWith("-spacing")) return pick(spacing, "spacing");
   if (name.endsWith("-shadow")) return pick(shadows, "shadow");
   if (name.endsWith("-border-width")) return pick(borderWidths, "border-width");
+  if (name.endsWith("-cursor")) return resolveCursorValue(name, key);
   if (name.endsWith("-color")) {
-    // 分岐を持たない色の行は文脈への委譲だけ。値を持つ色は light/dark 分岐で役割層トークンを参照する
-    if (key === "currentColor") return key;
-    throw new Error(`components.${name}: 分岐を持たない色の行に書けるのは委譲キーワード currentColor のみ（"${key}"）`);
+    throw new Error("components." + name + ": 色の行には theme または state × theme のキーが必要");
   }
-  throw new Error(`components.${name}: 値種別を名前から特定できない（-color/-typography/-rounded/-spacing/-shadow/-border-width のいずれかで終える）`);
+  throw new Error("components." + name + ": 値種別を名前から特定できない（-color/-typography/-rounded/-spacing/-shadow/-border-width/-cursor のいずれかで終える）");
+}
+const conditionShapes = new Map();
+for (const [name, values] of Object.entries(components)) {
+  if (typeof values === "string") {
+    if (name.endsWith("-color")) throw new Error("components." + name + ": 色の行に文字列は使えない");
+    resolveScaleToken(name, values);
+    conditionShapes.set(name, "static");
+    continue;
+  }
+
+  const shape = conditionShape(name, values);
+  const isColor = name.endsWith("-color");
+  if (isColor ? !["theme", "stateTheme"].includes(shape) : shape !== "state") {
+    throw new Error("components." + name + ": " + (isColor ? "色" : "色以外") + "の行に合わないキー形式 \"" + shape + "\"");
+  }
+  for (const [key, value] of Object.entries(values)) {
+    if (isColor) resolveRoleToken(value, "components." + name + "." + key);
+    else resolveScaleToken(name, value);
+  }
+  conditionShapes.set(name, shape);
 }
 const themed = Object.entries(components).filter(([, t]) => typeof t === "object");
 const statics = Object.entries(components).filter(([, t]) => typeof t === "string");
-for (const [k, t] of themed) {
-  for (const mode of ["light", "dark"]) {
-    if (!t[mode]) throw new Error(`components.${k}: ${mode} の分岐が無い`);
-  }
-  for (const key of Object.keys(t)) {
-    if (!/^(?:[a-z]+-)?(?:light|dark)$/.test(key)) throw new Error(`components.${k}: 不正な分岐キー "${key}"（light / dark / <state>-light / <state>-dark）`);
-    resolveRoleToken(t[key], `components.${k}.${key}`); // 事前検証
-  }
-}
-// theme ごとに基本の変数、state 分岐は --<token>-<state> の変数として出す
-const componentVars = (mode) => themed.flatMap(([k, t]) =>
-  Object.keys(t).filter((key) => key.endsWith(mode))
-    .map((key) => {
-      const state = key === mode ? "" : `-${key.slice(0, -(mode.length + 1))}`;
-      return `    --${k}${state}: ${resolveRoleToken(t[key], k)};`;
-    })).join("\n");
+const componentValue = (name, value) => name.endsWith("-color")
+  ? resolveRoleToken(value, name)
+  : resolveScaleToken(name, value);
+const componentVars = (mode) => themed.flatMap(([name, values]) => {
+  const shape = conditionShapes.get(name);
+  if (shape === "state") return [];
+  return Object.entries(values).flatMap(([key, value]) => {
+    let state = "";
+    if (shape === "theme") {
+      if (key !== mode) return [];
+    } else {
+      const [, keyState, keyTheme] = key.match(/^([a-z]+)-(light|dark)$/);
+      if (keyTheme !== mode) return [];
+      if (keyState !== "enabled") state = "-" + keyState;
+    }
+    return ["    --" + name + state + ": " + componentValue(name, value) + ";"];
+  });
+}).join("\n");
+const stateOnlyVars = themed.flatMap(([name, values]) => {
+  if (conditionShapes.get(name) !== "state") return [];
+  return Object.entries(values).map(([state, value]) =>
+    "    --" + name + (state === "enabled" ? "" : "-" + state) + ": " + componentValue(name, value) + ";");
+}).join("\n");
 const staticVars = statics.map(([k, v]) => `    --${k}: ${resolveScaleToken(k, v)};`).join("\n");
 
 // ── カタログ用スナップショット ─────────────────────────────────────────
-// カタログは variant × theme × state の全分岐を静的に描画する。hover / focus / テーマ切替の
-// 操作（JS・擬似クラス）に頼らない。各タイルは component 自身のトークンを resolve した値だけで組む。
-const cval = (name, key) => {
-  const t = components[name];
-  return resolveRoleToken(t[key] ?? t[key.endsWith("dark") ? "dark" : "light"], name);
-};
+// カタログは variant × theme × state の全条件を静的に描画し、動的な操作に頼らない。
+// 各タイルは component 自身のトークンを resolve した値だけで組む。
+function conditionCandidates(key) {
+  const condition = key.match(/^([a-z]+)-(light|dark)$/);
+  if (condition) {
+    const [, state, theme] = condition;
+    return [key, state, "enabled-" + theme, "enabled", theme];
+  }
+  if (key === "light" || key === "dark") return ["enabled-" + key, "enabled", key];
+  if (/^[a-z]+$/.test(key)) return [key, "enabled"];
+  throw new Error("不正な条件キー \"" + key + "\"");
+}
+function componentRef(name, condition) {
+  const values = components[name];
+  if (typeof values === "string") return values;
+  for (const key of conditionCandidates(condition)) {
+    if (values[key] !== undefined) return values[key];
+  }
+  throw new Error("components." + name + ": 条件 \"" + condition + "\" に対応する値が無い");
+}
+const cval = (name, key) => resolveRoleToken(componentRef(name, key), name);
 const sval = (name) => resolveScaleToken(name, components[name]);
-// 対象行が持つ分岐キーの全列挙（light → state-light → dark → state-dark の順）
+// 対象行が持つ条件キーの列挙（light → state-light → dark → state-dark の順）
 const branchKeysOf = (names) => {
   const keys = new Set();
   for (const n of names) if (typeof components[n] === "object") for (const k of Object.keys(components[n])) keys.add(k);
@@ -185,41 +257,33 @@ const branchKeysOf = (names) => {
   return ["light", ...states.map((s) => `${s}-light`), "dark", ...states.map((s) => `${s}-dark`)];
 };
 // タイルの地は screen トークン（component は screen の上に置かれるため）
-// そのタイルが使うトークン名 → この分岐で実際に使われる参照（色は分岐の役割層トークン、非色は尺度キー）
-const useRef = (name, key) => {
-  const t = components[name];
-  return typeof t === "string" ? t : (t[key] ?? t[key.endsWith("dark") ? "dark" : "light"]);
-};
-const snap = (key, inner, uses) => `      <div class="snap" style="background:${cval("screen-background-color", key)};color:${cval("screen-text-color", key)}"><div class="snap-cap">${key}</div>${inner}<div class="uses" style="color:${cval("screen-text-muted-color", key)}">${uses.map((n) => `<div><code>${n}</code><span>${useRef(n, key)}</span></div>`).join("")}</div></div>`;
-// 分岐は theme で対になるため 2 カラム固定（light 系の行 → dark 系の行）。スクロールも任意折返しもしない
+// そのタイルが使うトークン名 → この条件で実際に使われる参照。
+// 色は役割層トークン、非色は尺度キーまたは CSS cursor の値。
+const useRef = (name, key) => componentRef(name, key);
+const snap = (key, inner, uses) => `      <div class="snap" style="background:${cval("screen-background-color", key)};color:${cval("on-screen-color", key)}"><div class="snap-cap">${key}</div>${inner}<div class="uses" style="color:${cval("on-screen-muted-color", key)}">${uses.map((n) => `<div><code>${n}</code><span>${useRef(n, key)}</span></div>`).join("")}</div></div>`;
+// theme ごとに対になるため 2 カラム固定（light 系の行 → dark 系の行）。スクロールも任意折返しもしない
 const snapGrid = (tiles) => `    <div class="snap-grid">\n${tiles.join("\n")}\n    </div>\n`;
 
 const SNAPSHOTS = {
   screen: () => snapGrid(["light", "dark"].map((key) => snap(key,
-    `<div style="display:grid;gap:${spacing.xs};width:100%"><span>text</span><span style="color:${cval("screen-text-muted-color", key)}">text-muted</span><span style="color:${cval("screen-accent-color", key)}">accent</span><div style="background:${cval("screen-surface-color", key)};border:${sval("screen-border-width")} solid ${cval("screen-border-color", key)};border-radius:${rounded.sm};padding:${spacing.xs} ${spacing.sm}">surface / border</div></div>`, ["screen-text-color","screen-text-muted-color","screen-accent-color","screen-background-color","screen-surface-color","screen-border-color","screen-border-width"]))),
-  icon: () => snapGrid(["light", "dark"].map((key) => snap(key,
-    `<div style="display:flex;flex-wrap:wrap;gap:${spacing.md};align-items:center">${[
-      ["text", cval("screen-text-color", key)],
-      ["text-muted", cval("screen-text-muted-color", key)],
-      ["accent", cval("screen-accent-color", key)],
-    ].map(([lbl, c]) => `<span style="display:inline-flex;gap:${spacing.xs};align-items:center;color:${c}">${ICON_SAMPLE}${lbl}</span>`).join("")}</div>`,
-    ["icon-color"]))),
-  link: () => ["light", "dark"].map((th) => snapGrid(["", "hover-", "active-", "focus-"].map((st) => {
-    const key = `${st}${th}`;
-    const style = `color:${cval("link-text-color", key)};text-decoration:underline${st === "focus-" ? ";outline:auto;outline-offset:2px" : ""}`;
+    `<div style="display:grid;gap:${spacing.xs};width:100%"><span>text</span><span style="color:${cval("on-screen-muted-color", key)}">text-muted</span><span style="color:${cval("screen-accent-color", key)}">accent</span><div style="background:${cval("screen-surface-color", key)};border:${sval("screen-border-width")} solid ${cval("screen-border-color", key)};border-radius:${rounded.sm};padding:${spacing.xs} ${spacing.sm}">surface / border</div></div>`, ["on-screen-color","on-screen-muted-color","screen-accent-color","screen-background-color","screen-surface-color","screen-border-color","screen-border-width"]))),
+  link: () => ["light", "dark"].map((th) => snapGrid(["enabled", "hover", "active", "focus"].map((st) => {
+    const key = st === "enabled" ? "enabled-" + th : st + "-" + th;
+    const style = `color:${cval("link-text-color", key)};text-decoration:underline${st === "focus" ? ";outline:auto;outline-offset:2px" : ""}`;
     return snap(key, `本文の中の<a href="#link" style="${style}">リンク</a>はこう見える。`, ["link-text-color"]);
   }))).join(""),
   button: () => variantsOf("button").map((v) => {
-    const base = [`button-${v}-surface-color`, `button-${v}-text-color`, `button-${v}-text-typography`, `button-${v}-rounded`, `button-${v}-padding-block-spacing`, `button-${v}-padding-inline-spacing`];
-    return ["light", "dark"].map((th) => snapGrid(["", "hover-", "active-", "focus-", "disabled-"].map((st) => {
-      const key = `${st}${th}`;
-      const focus = st === "focus-";
-      const style = `background:${cval(`button-${v}-surface-color`, key)};color:${cval(`button-${v}-text-color`, key)};font:${sval(`button-${v}-text-typography`)};border:0;border-radius:${sval(`button-${v}-rounded`)};padding:${sval(`button-${v}-padding-block-spacing`)} ${sval(`button-${v}-padding-inline-spacing`)}${focus ? ";outline:auto;outline-offset:2px" : ""}`;
+    const base = [`button-${v}-surface-color`, `on-button-${v}-color`, `button-${v}-text-typography`, `button-${v}-rounded`, `button-${v}-padding-block-spacing`, `button-${v}-padding-inline-spacing`, `button-${v}-cursor`];
+    return ["light", "dark"].map((th) => snapGrid(["enabled", "hover", "active", "focus", "disabled"].map((st) => {
+      const key = st === "enabled" ? "enabled-" + th : st + "-" + th;
+      const focus = st === "focus";
+      const cursor = resolveScaleToken("button-" + v + "-cursor", componentRef("button-" + v + "-cursor", key));
+      const style = `background:${cval(`button-${v}-surface-color`, key)};color:${cval(`on-button-${v}-color`, key)};font:${sval(`button-${v}-text-typography`)};border:0;border-radius:${sval(`button-${v}-rounded`)};padding:${sval(`button-${v}-padding-block-spacing`)} ${sval(`button-${v}-padding-inline-spacing`)};cursor:${cursor}${focus ? ";outline:auto;outline-offset:2px" : ""}`;
       return snap(key, `<button style="${style}">${v}</button>`, base);
     }))).join("");
   }).join(""),
   note: () => variantsOf("note").map((v) => snapGrid(["light", "dark"].map((key) => snap(key,
-    `<div style="background:${cval(`note-${v}-surface-color`, key)};border:${sval(`note-${v}-border-width`)} solid ${cval(`note-${v}-border-color`, key)};color:${cval(`note-${v}-text-color`, key)};font:${sval(`note-${v}-text-typography`)};border-radius:${sval(`note-${v}-rounded`)};padding:${sval(`note-${v}-padding-block-spacing`)} ${sval(`note-${v}-padding-inline-spacing`)};width:100%"><b>${v}</b> — ${NOTE_SAMPLE[v] || ""}</div>`, [`note-${v}-surface-color`,`note-${v}-border-color`,`note-${v}-border-width`,`note-${v}-text-color`,`note-${v}-text-typography`,`note-${v}-rounded`,`note-${v}-padding-block-spacing`,`note-${v}-padding-inline-spacing`])))).join(""),
+    `<div style="background:${cval(`note-${v}-surface-color`, key)};border:${sval(`note-${v}-border-width`)} solid ${cval(`note-${v}-border-color`, key)};color:${cval(`on-note-${v}-color`, key)};font:${sval(`note-${v}-text-typography`)};border-radius:${sval(`note-${v}-rounded`)};padding:${sval(`note-${v}-padding-block-spacing`)} ${sval(`note-${v}-padding-inline-spacing`)};width:100%"><b>${v}</b> — ${NOTE_SAMPLE[v] || ""}</div>`, [`note-${v}-surface-color`,`note-${v}-border-color`,`note-${v}-border-width`,`on-note-${v}-color`,`note-${v}-text-typography`,`note-${v}-rounded`,`note-${v}-padding-block-spacing`,`note-${v}-padding-inline-spacing`])))).join(""),
   paragraph: () => snapGrid(["light", "dark"].map((key) => snap(key,
     `<div style="width:100%">${PARAGRAPH_SAMPLE.map((t) => `<p style="font:${sval("paragraph-text-typography")};text-indent:${sval("paragraph-indent-spacing")};margin:0">${t}</p>`).join("")}</div>`,
     ["paragraph-text-typography", "paragraph-indent-spacing"]))),
@@ -227,15 +291,15 @@ const SNAPSHOTS = {
   heading: () => snapGrid(["light", "dark"].map((key) => snap(key,
     `<div style="width:100%">${headingVariants.map((v) => `<div style="outline:1px dashed ${cval("screen-border-color", key)}"><div style="font:${sval(`heading-${v}-text-typography`)};margin-block:calc((${sval(`heading-${v}-block-size-spacing`)} - 1lh) / 2)">heading-${v}</div></div>`).join("")}</div>`,
     headingVariants.flatMap((v) => [`heading-${v}-text-typography`, `heading-${v}-block-size-spacing`])))),
-  card: () => snapGrid(["light", "dark"].map((key) => snap(key,
-    `<div style="background:${cval("card-surface-color", key)};border:${sval("card-border-width")} solid ${cval("card-border-color", key)};border-radius:${sval("card-rounded")};padding:${sval("card-padding-spacing")};box-shadow:${sval("card-shadow")};width:100%">card — 面の分離</div>`, ["card-surface-color","card-border-color","card-border-width","card-rounded","card-padding-spacing","card-shadow"]))),
+  card: () => snapGrid(["enabled-light", "hover-light", "active-light", "enabled-dark", "hover-dark", "active-dark"].map((key) => snap(key,
+    `<div style="background:${cval("card-surface-color", key)};color:${cval("on-card-color", key)};border:${sval("card-border-width")} solid ${cval("card-border-color", key)};border-radius:${sval("card-rounded")};padding:${sval("card-padding-spacing")};box-shadow:${sval("card-shadow")}">card — 対象の要約と詳細への入り口</div>`, ["on-card-color","card-surface-color","card-border-color","card-border-width","card-rounded","card-padding-spacing","card-shadow"]))),
   badge: () => variantsOf("badge").map((v) => snapGrid(["light", "dark"].map((key) => snap(key,
-    `<span style="background:${cval(`badge-${v}-surface-color`, key)};color:${cval(`badge-${v}-text-color`, key)};font:${sval(`badge-${v}-text-typography`)};border-radius:${sval(`badge-${v}-rounded`)};padding:${sval(`badge-${v}-padding-block-spacing`)} ${sval(`badge-${v}-padding-inline-spacing`)}">${v}</span>`, [`badge-${v}-surface-color`,`badge-${v}-text-color`,`badge-${v}-text-typography`,`badge-${v}-rounded`,`badge-${v}-padding-block-spacing`,`badge-${v}-padding-inline-spacing`])))).join(""),
-  input: () => ["light", "dark"].map((th) => snapGrid(["", "hover-", "focus-", "disabled-", "invalid-"].map((st) => {
-    const key = `${st}${th}`;
-    const focus = st === "focus-";
-    const base = ["input-surface-color", "input-border-color", "input-border-width", "input-text-color", "input-placeholder-color", "input-text-typography", "input-rounded", "input-padding-block-spacing", "input-padding-inline-spacing"];
-    const style = `background:${cval("input-surface-color", key)};color:${cval("input-text-color", key)};border:${sval("input-border-width")} solid ${cval("input-border-color", key)};font:${sval("input-text-typography")};border-radius:${sval("input-rounded")};padding:${sval("input-padding-block-spacing")} ${sval("input-padding-inline-spacing")};width:100%;box-sizing:border-box${focus ? ";outline:auto;outline-offset:2px" : ""}`;
+    `<span style="background:${cval(`badge-${v}-surface-color`, key)};color:${cval(`on-badge-${v}-color`, key)};font:${sval(`badge-${v}-text-typography`)};border-radius:${sval(`badge-${v}-rounded`)};padding:${sval(`badge-${v}-padding-block-spacing`)} ${sval(`badge-${v}-padding-inline-spacing`)}">${v}</span>`, [`badge-${v}-surface-color`,`on-badge-${v}-color`,`badge-${v}-text-typography`,`badge-${v}-rounded`,`badge-${v}-padding-block-spacing`,`badge-${v}-padding-inline-spacing`])))).join(""),
+  input: () => ["light", "dark"].map((th) => snapGrid(["enabled", "hover", "focus", "disabled", "invalid"].map((st) => {
+    const key = st === "enabled" ? "enabled-" + th : st + "-" + th;
+    const focus = st === "focus";
+    const base = ["input-surface-color", "input-border-color", "input-border-width", "on-input-color", "input-placeholder-color", "input-text-typography", "input-rounded", "input-padding-block-spacing", "input-padding-inline-spacing"];
+    const style = `background:${cval("input-surface-color", key)};color:${cval("on-input-color", key)};border:${sval("input-border-width")} solid ${cval("input-border-color", key)};font:${sval("input-text-typography")};border-radius:${sval("input-rounded")};padding:${sval("input-padding-block-spacing")} ${sval("input-padding-inline-spacing")};width:100%;box-sizing:border-box${focus ? ";outline:auto;outline-offset:2px" : ""}`;
     return snap(key,
       `<input readonly value="入力済みの文字" style="${style}"><input readonly placeholder="placeholder" class="ph-${key.endsWith("dark") ? "dark" : "light"}" style="${style}">`,
       base);
@@ -246,12 +310,18 @@ const SNAPSHOTS = {
 const chromeVars = `    --color-background: var(--screen-background-color);
     --color-surface: var(--screen-surface-color);
     --color-border: var(--screen-border-color);
-    --color-text: var(--screen-text-color);
-    --color-text-muted: var(--screen-text-muted-color);
+    --color-text: var(--on-screen-color);
+    --color-text-muted: var(--on-screen-muted-color);
     --color-primary: var(--screen-accent-color);`;
 const shadowVars = (dark) => Object.entries(shadows).map(([k, v]) =>
   dark ? `    --shadow-${k}: ${v.replace(/rgb\(0 0 0 \/ [\d.]+\)/, (mm) => mm.replace(/[\d.]+\)$/, "0.5)"))};`
        : `    --shadow-${k}: ${v};`).join("\n");
+const scaleVars = [
+  ...Object.entries(spacing).map(([k, v]) => `    --spacing-${k}: ${v};`),
+  ...Object.entries(rounded).map(([k, v]) => `    --rounded-${k}: ${v};`),
+  ...Object.entries(typography).map(([k, v]) => `    --typography-${k}: ${fontShorthand(v)};`),
+  ...Object.entries(borderWidths).map(([k, v]) => `    --border-width-${k}: ${v};`),
+].join("\n");
 
 // ── typography サンプル文（役割ごと。値ではなく体裁確認用の文言）─────────
 const TYPE_SAMPLE = {
@@ -279,6 +349,7 @@ const html = `<title>Design Token Catalog — ${esc(dsName)}</title>
 <style>
   :root {
 ${componentVars("light")}
+${stateOnlyVars}
 ${staticVars}
 ${chromeVars}
     --space-xs: ${spacing.xs}; --space-sm: ${spacing.sm}; --space-md: ${spacing.md};
@@ -353,7 +424,7 @@ ${shadowVars(true)}
   .uses div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-md); align-items: baseline; padding: 2px 0; border-top: 1px solid rgb(128 128 128 / 0.2); }
   .uses code { word-break: break-word; }
   .uses span { white-space: nowrap; }
-  .theme-toggle { font-family: var(--font-mono); font-size: 0.75rem; cursor: pointer; background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-border); border-radius: var(--radius-full); padding: var(--space-xs) var(--space-md); }
+  .theme-toggle { font-family: var(--font-mono); font-size: 0.75rem; background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-border); border-radius: var(--radius-full); padding: var(--space-xs) var(--space-md); }
   .theme-toggle:hover { border-color: var(--color-primary); color: var(--color-primary); }
   @media (max-width: 720px) { .masthead h1 { font-size: ${typography["heading-strong"].fontSize}; } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -418,7 +489,7 @@ ${strip({ steps })}
 
   <section id="components">
     <h2 class="section-title">Components（意味の完成点）</h2>
-    <p class="section-note">component×部位（×variant）で値が一意に決まる行を明示定義する。色は役割層トークンへの参照、非色（typography / rounded / spacing / shadow / border-width）は尺度のキーを直接参照。theme / state（hover / focus）は名前へ焼き付けない分岐キーで、以下は全分岐（variant × theme × state）の静的スナップショット。</p>
+    <p class="section-note">component×部位（×variant）で値が一意に決まる行を明示定義する。色は役割層トークンを参照する。非色（typography / rounded / spacing / shadow / border-width）は尺度のキーを直接参照する。cursor は CSS cursor のキーワードを使う。theme / state は条件キーで表し、以下は全条件の静的スナップショット。</p>
 ${Object.keys(compGroups).map((g) => `    <h3 class="sub-name" id="comp-${g}">${g}</h3>
 ${SNAPSHOTS[g] ? SNAPSHOTS[g]() : ""}`).join("\n")}
   </section>
@@ -434,7 +505,37 @@ ${SNAPSHOTS[g] ? SNAPSHOTS[g]() : ""}`).join("\n")}
 </script>
 `;
 
+// ── 作例用トークン CSS（catalog と同じ resolve 関数から生成）──────────
+const tokensCss = `/* Generated from DESIGN.md. Do not edit by hand; regenerate with npm run build:catalog. */
+:root {
+${componentVars("light")}
+${stateOnlyVars}
+${staticVars}
+${scaleVars}
+${shadowVars(false)}
+    --font-sans: system-ui, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+${componentVars("dark")}
+${shadowVars(true)}
+  }
+}
+:root[data-theme="light"] {
+${componentVars("light")}
+${shadowVars(false)}
+}
+:root[data-theme="dark"] {
+${componentVars("dark")}
+${shadowVars(true)}
+}
+`;
+
 writeFileSync(OUT, html);
+mkdirSync(dirname(TOKENS_OUT), { recursive: true });
+writeFileSync(TOKENS_OUT, tokensCss);
 const primitiveCount = Object.values(scales).reduce((a, s) => a + s.steps.length, 0);
 console.log(`✓ ${OUT}`);
 console.log(`  primitive: ${primitiveCount} · roles: ${Object.keys(rolesMap).length} · components: ${Object.keys(components).length} · type: ${Object.keys(typography).length} · spacing: ${Object.keys(spacing).length} · radius: ${Object.keys(rounded).length} · shadow: ${Object.keys(shadows).length} · border-width: ${Object.keys(borderWidths).length}`);
+console.log(`✓ ${TOKENS_OUT}`);
