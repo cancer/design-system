@@ -11,6 +11,8 @@
 - `npm run build:catalog` — `DESIGN.md` から `catalog.html` と `examples/tokens.css` を再生成する。DESIGN.md のトークンを触ったら必ず実行する
 - `npm run check:contrast` — `components` の文字色×地色（4.5:1）を検証する。操作部品（card / input）の border×隣接色（自身の surface・screen-background、3:1）も検証する。色のペアを足す・変えたら実行する。`disabled` は WCAG inactive 例外で対象外
 - `npm run preview` — `catalog.html` と `examples/` だけを 127.0.0.1 で配信する（既定ポート 8791、`PREVIEW_PORT` で変更）。`PREVIEW_TUNNEL` があれば cloudflared の名前付きトンネルも起動し、`PREVIEW_HOSTNAME` があれば公開 URL を表示する。レスポンスは `Cache-Control: no-store`
+  - リモートから見る起動: `PREVIEW_TUNNEL=design-preview PREVIEW_HOSTNAME=design.talava.party npm run preview`。作例は <https://design.talava.party/examples/card-list-screen.html>
+  - トンネルの認証ファイルは作者のマシンの `~/.cloudflared/` にだけあるので、トンネル付きの起動はそのマシンからしかできない
 - `npm run lint:md` / `npm run lint` — Markdown（rumdl）と文章（textlint）の lint
 - `npm run lint:md:fix` / `npm run lint:fix` — 自動修正
 
