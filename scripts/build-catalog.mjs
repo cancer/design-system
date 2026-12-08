@@ -80,10 +80,7 @@ const typography = data.typography || {};
 const rounded = data.rounded || {};
 const spacing = data.spacing || {};
 
-// ── shadow は本文の CSS フェンスに定義される（frontmatter に elevation 型が無い）──
-const shadows = {};
-for (const m of body.matchAll(/--shadow-(\w+):\s*([^;]+);/g)) shadows[m[1]] = m[2].trim();
-// border-width も同じ理由で本文の CSS フェンスに定義される
+// ── border-width は本文の CSS フェンスに定義される（frontmatter に該当する型が無い）──
 const borderWidths = {};
 for (const m of body.matchAll(/--border-width-(\w+):\s*([^;]+);/g)) borderWidths[m[1]] = m[2].trim();
 
@@ -171,13 +168,12 @@ function resolveScaleToken(name, key) {
   if (name.endsWith("-typography")) return fontShorthand(pick(typography, "typography"));
   if (name.endsWith("-rounded")) return pick(rounded, "rounded");
   if (name.endsWith("-spacing")) return pick(spacing, "spacing");
-  if (name.endsWith("-shadow")) return pick(shadows, "shadow");
   if (name.endsWith("-border-width")) return pick(borderWidths, "border-width");
   if (name.endsWith("-cursor")) return resolveCursorValue(name, key);
   if (name.endsWith("-color")) {
     throw new Error("components." + name + ": 色の行には theme または state × theme のキーが必要");
   }
-  throw new Error("components." + name + ": 値種別を名前から特定できない（-color/-typography/-rounded/-spacing/-shadow/-border-width/-cursor のいずれかで終える）");
+  throw new Error("components." + name + ": 値種別を名前から特定できない（-color/-typography/-rounded/-spacing/-border-width/-cursor のいずれかで終える）");
 }
 const conditionShapes = new Map();
 for (const [name, values] of Object.entries(components)) {
@@ -292,7 +288,7 @@ const SNAPSHOTS = {
     `<div style="width:100%">${headingVariants.map((v) => `<div style="outline:1px dashed ${cval("screen-border-color", key)}"><div style="font:${sval(`heading-${v}-text-typography`)};margin-block:calc((${sval(`heading-${v}-block-size-spacing`)} - 1lh) / 2)">heading-${v}</div></div>`).join("")}</div>`,
     headingVariants.flatMap((v) => [`heading-${v}-text-typography`, `heading-${v}-block-size-spacing`])))),
   card: () => snapGrid(["enabled-light", "hover-light", "active-light", "enabled-dark", "hover-dark", "active-dark"].map((key) => snap(key,
-    `<div style="background:${cval("card-surface-color", key)};color:${cval("on-card-color", key)};border:${sval("card-border-width")} solid ${cval("card-border-color", key)};border-radius:${sval("card-rounded")};padding:${sval("card-padding-spacing")};box-shadow:${sval("card-shadow")}">card — 対象の要約と詳細への入り口</div>`, ["on-card-color","card-surface-color","card-border-color","card-border-width","card-rounded","card-padding-spacing","card-shadow"]))),
+    `<div style="background:${cval("card-surface-color", key)};color:${cval("on-card-color", key)};border:${sval("card-border-width")} solid ${cval("card-border-color", key)};border-radius:${sval("card-rounded")};padding:${sval("card-padding-spacing")}">card — 対象の要約と詳細への入り口</div>`, ["on-card-color","card-surface-color","card-border-color","card-border-width","card-rounded","card-padding-spacing"]))),
   badge: () => variantsOf("badge").map((v) => snapGrid(["light", "dark"].map((key) => snap(key,
     `<span style="background:${cval(`badge-${v}-surface-color`, key)};color:${cval(`on-badge-${v}-color`, key)};font:${sval(`badge-${v}-text-typography`)};border-radius:${sval(`badge-${v}-rounded`)};padding:${sval(`badge-${v}-padding-block-spacing`)} ${sval(`badge-${v}-padding-inline-spacing`)}">${v}</span>`, [`badge-${v}-surface-color`,`on-badge-${v}-color`,`badge-${v}-text-typography`,`badge-${v}-rounded`,`badge-${v}-padding-block-spacing`,`badge-${v}-padding-inline-spacing`])))).join(""),
   input: () => ["light", "dark"].map((th) => snapGrid(["enabled", "hover", "focus", "disabled", "invalid"].map((st) => {
@@ -313,9 +309,6 @@ const chromeVars = `    --color-background: var(--screen-background-color);
     --color-text: var(--on-screen-color);
     --color-text-muted: var(--on-screen-muted-color);
     --color-primary: var(--screen-accent-color);`;
-const shadowVars = (dark) => Object.entries(shadows).map(([k, v]) =>
-  dark ? `    --shadow-${k}: ${v.replace(/rgb\(0 0 0 \/ [\d.]+\)/, (mm) => mm.replace(/[\d.]+\)$/, "0.5)"))};`
-       : `    --shadow-${k}: ${v};`).join("\n");
 const scaleVars = [
   ...Object.entries(spacing).map(([k, v]) => `    --spacing-${k}: ${v};`),
   ...Object.entries(rounded).map(([k, v]) => `    --rounded-${k}: ${v};`),
@@ -331,7 +324,6 @@ const TYPE_SAMPLE = {
   "caption-weak": "キャプション。図表の説明やタイムスタンプなど最小の補助テキスト。",
   label: "ラベル。ボタン・フォームラベル等の1行 UI テキスト。",
 };
-const SHADOW_USE = { sm: "面の分離", md: "浮いた要素", lg: "モーダル" };
 
 const remToPx = (v) => { const m = String(v).match(/^([\d.]+)rem$/); return m ? `${Number(m[1]) * 16}px` : v; };
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -355,23 +347,19 @@ ${chromeVars}
     --space-xs: ${spacing.xs}; --space-sm: ${spacing.sm}; --space-md: ${spacing.md};
     --space-lg: ${spacing.lg}; --space-xl: ${spacing.xl}; --space-2xl: ${spacing["2xl"]}; --space-3xl: ${spacing["3xl"]};
     --radius-sm: ${rounded.sm}; --radius-md: ${rounded.md}; --radius-lg: ${rounded.lg}; --radius-full: ${rounded.full};
-${shadowVars(false)}
     --font-sans: system-ui, sans-serif;
     --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
   }
   @media (prefers-color-scheme: dark) {
     :root {
 ${componentVars("dark")}
-${shadowVars(true)}
     }
   }
   :root[data-theme="light"] {
 ${componentVars("light")}
-${shadowVars(false)}
   }
   :root[data-theme="dark"] {
 ${componentVars("dark")}
-${shadowVars(true)}
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--color-background); color: var(--color-text); font-family: var(--font-sans); line-height: 1.6; -webkit-font-smoothing: antialiased; }
@@ -408,12 +396,11 @@ ${shadowVars(true)}
   .space-row .k { font-family: var(--font-mono); font-weight: 700; font-size: 0.8125rem; }
   .space-row .v { font-family: var(--font-mono); font-size: 0.75rem; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
   .space-bar { height: 16px; background: var(--color-primary); border-radius: var(--radius-sm); }
-  .radius-grid, .shadow-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-lg); }
-  .radius-card, .shadow-card { display: flex; flex-direction: column; align-items: center; gap: var(--space-sm); }
+  .radius-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-lg); }
+  .radius-card { display: flex; flex-direction: column; align-items: center; gap: var(--space-sm); }
   .radius-demo { width: 96px; height: 96px; background: var(--color-primary); border: 1px solid var(--color-border); }
-  .shadow-demo { width: 100%; height: 96px; background: var(--color-surface); border-radius: var(--radius-md); border: 1px solid var(--color-border); }
-  .radius-card .cap, .shadow-card .cap { font-family: var(--font-mono); font-size: 0.75rem; color: var(--color-text-muted); text-align: center; }
-  .radius-card .cap b, .shadow-card .cap b { color: var(--color-text); }
+  .radius-card .cap { font-family: var(--font-mono); font-size: 0.75rem; color: var(--color-text-muted); text-align: center; }
+  .radius-card .cap b { color: var(--color-text); }
   .snap-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); margin-bottom: var(--space-md); }
   .snap { border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: var(--space-md); display: grid; gap: var(--space-sm); justify-items: start; align-content: start; }
   .snap-cap { font-family: var(--font-mono); font-size: 0.625rem; opacity: 0.7; }
@@ -441,7 +428,7 @@ ${shadowVars(true)}
   </header>
 
   <nav class="toc" aria-label="目次">
-    <div class="toc-group"><a class="toc-label" href="#scale">scale</a><a href="#colors">colors</a><a href="#typography">typography</a><a href="#spacing">spacing</a><a href="#radius">radius</a><a href="#elevation">elevation</a></div>
+    <div class="toc-group"><a class="toc-label" href="#scale">scale</a><a href="#colors">colors</a><a href="#typography">typography</a><a href="#spacing">spacing</a><a href="#radius">radius</a></div>
     <div class="toc-group"><a class="toc-label" href="#roles">roles</a>${Object.keys(rolesMap).map((r) => `<a href="#role-${r}">${r}</a>`).join("")}</div>
     <div class="toc-group"><a class="toc-label" href="#components">components</a>${Object.keys(compGroups).map((g) => `<a href="#comp-${g}">${g}</a>`).join("")}</div>
   </nav>
@@ -472,11 +459,6 @@ ${Object.entries(spacing).map(([k, v]) => `    <div class="space-row"><span clas
     <div class="radius-grid">
 ${Object.entries(rounded).map(([k, v]) => `      <div class="radius-card"><div class="radius-demo" style="border-radius:${v}"></div><div class="cap"><b>${k}</b> · ${v}</div></div>`).join("\n")}
     </div>
-    <h3 class="sub-name" id="elevation">elevation</h3>
-    <p class="section-note">影3段。sm=面の分離、md=浮いた要素、lg=モーダル。ダークでは neutral の淡い段で縁を補う。</p>
-    <div class="shadow-grid">
-${Object.entries(shadows).map(([k, v]) => `      <div class="shadow-card"><div class="shadow-demo" style="box-shadow:${v}"></div><div class="cap"><b>${k}</b> · ${SHADOW_USE[k] || ""}</div></div>`).join("\n")}
-    </div>
   </section>
   <section id="roles">
     <h2 class="section-title">Roles（役割層）</h2>
@@ -489,7 +471,7 @@ ${strip({ steps })}
 
   <section id="components">
     <h2 class="section-title">Components（意味の完成点）</h2>
-    <p class="section-note">component×部位（×variant）で値が一意に決まる行を明示定義する。色は役割層トークンを参照する。非色（typography / rounded / spacing / shadow / border-width）は尺度のキーを直接参照する。cursor は CSS cursor のキーワードを使う。theme / state は条件キーで表し、以下は全条件の静的スナップショット。</p>
+    <p class="section-note">component×部位（×variant）で値が一意に決まる行を明示定義する。色は役割層トークンを参照する。非色（typography / rounded / spacing / border-width）は尺度のキーを直接参照する。cursor は CSS cursor のキーワードを使う。theme / state は条件キーで表し、以下は全条件の静的スナップショット。</p>
 ${Object.keys(compGroups).map((g) => `    <h3 class="sub-name" id="comp-${g}">${g}</h3>
 ${SNAPSHOTS[g] ? SNAPSHOTS[g]() : ""}`).join("\n")}
   </section>
@@ -512,23 +494,19 @@ ${componentVars("light")}
 ${stateOnlyVars}
 ${staticVars}
 ${scaleVars}
-${shadowVars(false)}
     --font-sans: system-ui, sans-serif;
     --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root {
 ${componentVars("dark")}
-${shadowVars(true)}
   }
 }
 :root[data-theme="light"] {
 ${componentVars("light")}
-${shadowVars(false)}
 }
 :root[data-theme="dark"] {
 ${componentVars("dark")}
-${shadowVars(true)}
 }
 `;
 
@@ -537,5 +515,5 @@ mkdirSync(dirname(TOKENS_OUT), { recursive: true });
 writeFileSync(TOKENS_OUT, tokensCss);
 const primitiveCount = Object.values(scales).reduce((a, s) => a + s.steps.length, 0);
 console.log(`✓ ${OUT}`);
-console.log(`  primitive: ${primitiveCount} · roles: ${Object.keys(rolesMap).length} · components: ${Object.keys(components).length} · type: ${Object.keys(typography).length} · spacing: ${Object.keys(spacing).length} · radius: ${Object.keys(rounded).length} · shadow: ${Object.keys(shadows).length} · border-width: ${Object.keys(borderWidths).length}`);
+console.log(`  primitive: ${primitiveCount} · roles: ${Object.keys(rolesMap).length} · components: ${Object.keys(components).length} · type: ${Object.keys(typography).length} · spacing: ${Object.keys(spacing).length} · radius: ${Object.keys(rounded).length} · border-width: ${Object.keys(borderWidths).length}`);
 console.log(`✓ ${TOKENS_OUT}`);
