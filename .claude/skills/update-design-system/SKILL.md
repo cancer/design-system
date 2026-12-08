@@ -1,6 +1,6 @@
 ---
 name: update-design-system
-description: このリポジトリの DESIGN.md（デザイントークンの正）を変更したら、派生物 catalog.html を build-catalog.mjs で必ず再生成して乖離を防ぐ。`colors` の primitive スケール・`roles` の役割→スケール参照・`components` の component トークン・typography・spacing・rounded・shadow を足す/変える、色を調整する、「DESIGN.md を更新」「トークンを追加」「カタログを更新/作り直して」と言われたら必ず使う。catalog.html は派生物なので手編集しない。DESIGN.md を読むだけ・カタログを眺めるだけなら発火しない。
+description: このリポジトリの DESIGN.md（デザイントークンの正）を変更したら、派生物 catalog.html を build-catalog.mjs で必ず再生成して乖離を防ぐ。`colors` の primitive スケール・`roles` の役割→スケール参照・`components` の component トークン・typography・spacing・rounded・shadow・target-size を足す/変える、色を調整する、「DESIGN.md を更新」「トークンを追加」「カタログを更新/作り直して」と言われたら必ず使う。catalog.html は派生物なので手編集しない。DESIGN.md を読むだけ・カタログを眺めるだけなら発火しない。
 argument-hint: [変更したいトークンや意図。例: spacing に 2xs を追加 / warning の色相をオレンジ寄りに]
 allowed-tools: Read, Write, Edit, Bash
 user-invocable: true
@@ -17,7 +17,7 @@ user-invocable: true
 
 - **primitive スケール**（`colors`。`blue-500` のように色相＋段）。OKLCH で生成し、値の源はここだけ
 - **role → スケールの薄い参照**（`roles`。`primary: blue` のように役割へ色相族を割り当てる。役割層トークン `<役割>-color-<段>` はここから機械的に導出される）
-- **component トークン**（`components`。意味の完成点。横断 component（screen / button / note …）×部位で値が一意に決まる行を明示定義する。行は条件（theme・state）ごとに値を持ち、キーにはその値を決める条件を書く。色の行は役割層トークンだけを参照する。色でない行（typography / rounded / spacing / shadow）は theme で値が変わらず、尺度のキーを直接参照する。cursor の値には CSS の cursor キーワードを書く）
+- **component トークン**（`components`。意味の完成点。横断 component（screen / button / note …）×部位で値が一意に決まる行を明示定義する。行は条件（theme・state）ごとに値を持ち、キーにはその値を決める条件を書く。色の行は役割層トークンだけを参照する。非色（typography / rounded / spacing / shadow / border-width / target-size）は尺度のキーを参照する。cursor の値には CSS の cursor キーワードを書く）
 
 現時点で役割が定義されているのは色（色相族への割り当て）だけ。役割の無い値種別には役割層トークンが存在しないため、非色の行は尺度を直接参照する（非色の役割が必要になれば `roles` に足して拡張する）。役割と component の間の共有結合（semantic）層は、複数 component が変更理由を共有する行が現れるまで作らない。プロジェクト固有 component の resolve は消費側の範囲で、DESIGN.md には持ち込まない。詳細は `DESIGN.md` のデザイントークンの層・Colors（Roles）・Components の各章と Maintenance 章を正とする。フロントマターは層の順（尺度 → roles → components）に並べ、本文の章は仕様の章順に並べる（Roles は色の役割なので Colors 章に置く）。
 
@@ -29,13 +29,13 @@ user-invocable: true
 
 ## 手順
 
-1. **変更を DESIGN.md に入れる。** トークンはフロントマター（`colors` / `roles` / `components` / `typography` / `rounded` / `spacing`）へ書く。shadow だけは本文の CSS フェンスへ書く（フロントマター仕様に elevation 型が無いため）
+1. **変更を DESIGN.md に入れる。** トークンはフロントマター（`colors` / `roles` / `components` / `typography` / `rounded` / `spacing`）へ書く。shadow・border-width・target-size は本文の CSS フェンスへ書く（フロントマター仕様に該当する型が無いため）。`target-size` は `--target-size-<段>` の形で書き、操作部品の `-target-size` 行が段を参照する
    - primitive を足すときは OKLCH で、色相 H 固定・明度 L を既存の段に合わせる（`DESIGN.md` の Colors 章）
    - role は `roles` に「役割: スケール名」で書く。段は書かない
    - component トークンは `components` に「`<component>(-<variant>)(-<部位>)-<値種別>`」で書く。**component（×variant）単位で完結させ、variant 間で行を共有しない**（非色も variant ごとに定義する）。中身（文字と icon）の色は別の形 `on-<component>(-<variant>)-color` をとり、その component の上に置かれる中身の色を表す。控えめな段は `on-<component>-muted-color`。色の行は役割層トークン `<役割>-color-<段>` への参照のみ（primitive 直接参照は不可）。state を持つ色の行は `<state>-<theme>:` の形とし、`enabled-light:` / `enabled-dark:` を必ず含める。state を持たない色の行は `light:` / `dark:` を使う。色でない行は文字列または state 名のキーを使い、state を持つ行には `enabled:` を必ず含める。cursor の値には CSS の cursor キーワードを書く
 2. **カタログを再生成する。** リポジトリルートで `npm run build:catalog`（= `node scripts/build-catalog.mjs`）
 3. **整合を検証する。** 次がすべて満たされること
-   - 生成ログの件数（primitive / roles / components / type / spacing / radius / shadow）が意図と一致
+   - ログ件数（primitive/roles/components/type/spacing/radius/shadow/border-width/target-size）が意図と一致
    - `grep undefined catalog.html` が空（欠落・未解決の参照が無い）
    - `grep '{colors' catalog.html` が空（未解決の参照が残っていない）
    - `npm run check:contrast` が全ペア PASS（文字色×地色 4.5:1・操作部品の border×隣接色 3:1）

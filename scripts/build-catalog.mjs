@@ -86,6 +86,8 @@ for (const m of body.matchAll(/--shadow-(\w+):\s*([^;]+);/g)) shadows[m[1]] = m[
 // border-width も同じ理由で本文の CSS フェンスに定義される
 const borderWidths = {};
 for (const m of body.matchAll(/--border-width-(\w+):\s*([^;]+);/g)) borderWidths[m[1]] = m[2].trim();
+const targetSizes = {};
+for (const m of body.matchAll(/--target-size-(\w+):\s*([^;]+);/g)) targetSizes[m[1]] = m[2].trim();
 
 // ── primitive をスケール別に整理 ──────────────────────────────────────
 const STEP_RE = /^([a-z]+)-(\d+)$/;
@@ -173,11 +175,12 @@ function resolveScaleToken(name, key) {
   if (name.endsWith("-spacing")) return pick(spacing, "spacing");
   if (name.endsWith("-shadow")) return pick(shadows, "shadow");
   if (name.endsWith("-border-width")) return pick(borderWidths, "border-width");
+  if (name.endsWith("-target-size")) return pick(targetSizes, "target-size");
   if (name.endsWith("-cursor")) return resolveCursorValue(name, key);
   if (name.endsWith("-color")) {
     throw new Error("components." + name + ": 色の行には theme または state × theme のキーが必要");
   }
-  throw new Error("components." + name + ": 値種別を名前から特定できない（-color/-typography/-rounded/-spacing/-shadow/-border-width/-cursor のいずれかで終える）");
+  throw new Error("components." + name + ": 値種別を名前から特定できない（-color/-typography/-rounded/-spacing/-shadow/-border-width/-target-size/-cursor のいずれかで終える）");
 }
 const conditionShapes = new Map();
 for (const [name, values] of Object.entries(components)) {
@@ -273,12 +276,16 @@ const SNAPSHOTS = {
     return snap(key, `本文の中の<a href="#link" style="${style}">リンク</a>はこう見える。`, ["link-text-color"]);
   }))).join(""),
   button: () => variantsOf("button").map((v) => {
+    const targetSizeName = `button-${v}-target-size`;
     const base = [`button-${v}-surface-color`, `on-button-${v}-color`, `button-${v}-text-typography`, `button-${v}-rounded`, `button-${v}-padding-block-spacing`, `button-${v}-padding-inline-spacing`, `button-${v}-cursor`];
+    if (components[targetSizeName] !== undefined) base.push(targetSizeName);
     return ["light", "dark"].map((th) => snapGrid(["enabled", "hover", "active", "focus", "disabled"].map((st) => {
       const key = st === "enabled" ? "enabled-" + th : st + "-" + th;
       const focus = st === "focus";
       const cursor = resolveScaleToken("button-" + v + "-cursor", componentRef("button-" + v + "-cursor", key));
-      const style = `background:${cval(`button-${v}-surface-color`, key)};color:${cval(`on-button-${v}-color`, key)};font:${sval(`button-${v}-text-typography`)};border:0;border-radius:${sval(`button-${v}-rounded`)};padding:${sval(`button-${v}-padding-block-spacing`)} ${sval(`button-${v}-padding-inline-spacing`)};cursor:${cursor}${focus ? ";outline:auto;outline-offset:2px" : ""}`;
+      const targetSize = components[targetSizeName] !== undefined ? sval(targetSizeName) : "";
+      const sizeStyle = targetSize ? `;min-block-size:${targetSize};min-inline-size:${targetSize}` : "";
+      const style = `background:${cval(`button-${v}-surface-color`, key)};color:${cval(`on-button-${v}-color`, key)};font:${sval(`button-${v}-text-typography`)};border:0;border-radius:${sval(`button-${v}-rounded`)};padding:${sval(`button-${v}-padding-block-spacing`)} ${sval(`button-${v}-padding-inline-spacing`)}${sizeStyle};cursor:${cursor}${focus ? ";outline:auto;outline-offset:2px" : ""}`;
       return snap(key, `<button style="${style}">${v}</button>`, base);
     }))).join("");
   }).join(""),
@@ -299,7 +306,10 @@ const SNAPSHOTS = {
     const key = st === "enabled" ? "enabled-" + th : st + "-" + th;
     const focus = st === "focus";
     const base = ["input-surface-color", "input-border-color", "input-border-width", "on-input-color", "input-placeholder-color", "input-text-typography", "input-rounded", "input-padding-block-spacing", "input-padding-inline-spacing"];
-    const style = `background:${cval("input-surface-color", key)};color:${cval("on-input-color", key)};border:${sval("input-border-width")} solid ${cval("input-border-color", key)};font:${sval("input-text-typography")};border-radius:${sval("input-rounded")};padding:${sval("input-padding-block-spacing")} ${sval("input-padding-inline-spacing")};width:100%;box-sizing:border-box${focus ? ";outline:auto;outline-offset:2px" : ""}`;
+    if (components["input-target-size"] !== undefined) base.push("input-target-size");
+    const targetSize = components["input-target-size"] !== undefined ? sval("input-target-size") : "";
+    const sizeStyle = targetSize ? `;min-block-size:${targetSize};min-inline-size:${targetSize}` : "";
+    const style = `background:${cval("input-surface-color", key)};color:${cval("on-input-color", key)};border:${sval("input-border-width")} solid ${cval("input-border-color", key)};font:${sval("input-text-typography")};border-radius:${sval("input-rounded")};padding:${sval("input-padding-block-spacing")} ${sval("input-padding-inline-spacing")}${sizeStyle};width:100%;box-sizing:border-box${focus ? ";outline:auto;outline-offset:2px" : ""}`;
     return snap(key,
       `<input readonly value="入力済みの文字" style="${style}"><input readonly placeholder="placeholder" class="ph-${key.endsWith("dark") ? "dark" : "light"}" style="${style}">`,
       base);
@@ -321,6 +331,7 @@ const scaleVars = [
   ...Object.entries(rounded).map(([k, v]) => `    --rounded-${k}: ${v};`),
   ...Object.entries(typography).map(([k, v]) => `    --typography-${k}: ${fontShorthand(v)};`),
   ...Object.entries(borderWidths).map(([k, v]) => `    --border-width-${k}: ${v};`),
+  ...Object.entries(targetSizes).map(([k, v]) => `    --target-size-${k}: ${v};`),
 ].join("\n");
 
 // ── typography サンプル文（役割ごと。値ではなく体裁確認用の文言）─────────
@@ -490,7 +501,7 @@ ${strip({ steps })}
 
   <section id="components">
     <h2 class="section-title">Components（意味の完成点）</h2>
-    <p class="section-note">component×部位（×variant）で値が一意に決まる行を明示定義する。色は役割層トークンを参照する。非色（typography / rounded / spacing / shadow / border-width）は尺度のキーを直接参照する。cursor は CSS cursor のキーワードを使う。theme / state は条件キーで表し、以下は全条件の静的スナップショット。</p>
+    <p class="section-note">component×部位（×variant）で値が一意に決まる行を明示定義する。色は役割層トークンを参照する。非色（typography / rounded / spacing / shadow / border-width / target-size）は尺度のキーを直接参照する。cursor は CSS cursor のキーワードを使う。theme / state は条件キーで表し、以下は全条件の静的スナップショット。</p>
 ${Object.keys(compGroups).map((g) => `    <h3 class="sub-name" id="comp-${g}">${g}</h3>
 ${SNAPSHOTS[g] ? SNAPSHOTS[g]() : ""}`).join("\n")}
   </section>
@@ -538,5 +549,5 @@ mkdirSync(dirname(TOKENS_OUT), { recursive: true });
 writeFileSync(TOKENS_OUT, tokensCss);
 const primitiveCount = Object.values(scales).reduce((a, s) => a + s.steps.length, 0);
 console.log(`✓ ${OUT}`);
-console.log(`  primitive: ${primitiveCount} · roles: ${Object.keys(rolesMap).length} · components: ${Object.keys(components).length} · type: ${Object.keys(typography).length} · spacing: ${Object.keys(spacing).length} · radius: ${Object.keys(rounded).length} · shadow: ${Object.keys(shadows).length} · border-width: ${Object.keys(borderWidths).length}`);
+console.log(`  primitive: ${primitiveCount} · roles: ${Object.keys(rolesMap).length} · components: ${Object.keys(components).length} · type: ${Object.keys(typography).length} · spacing: ${Object.keys(spacing).length} · radius: ${Object.keys(rounded).length} · shadow: ${Object.keys(shadows).length} · border-width: ${Object.keys(borderWidths).length} · target-size: ${Object.keys(targetSizes).length}`);
 console.log(`✓ ${TOKENS_OUT}`);
