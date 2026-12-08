@@ -2,6 +2,9 @@
 version: alpha
 name: Personal Design System
 description: 個人プロジェクト横断で使う自分用デザインシステム。各プロジェクトのルートにコピーし、コピー先ではプロジェクトに合わせて書き換えてそのプロジェクトの正として使う。
+omitted:
+  - section: motion
+    reason: "正の component は動きを持たない。動きが要るプロジェクトは自分の DESIGN.md で定義する。"
 colors:
   # === Primitive（トーナルスケール。このシステムが持つ唯一の「色」）===
   # OKLCH で生成。色相ごとに H を固定し、L を全色相共通の段で刻む。
@@ -401,9 +404,13 @@ components:
 
 - **造形の原則** — 人間の知覚に由来する一般法則。このシステムから独立に成り立ち、トークンに依存しない
 - **デザイントークンの層** — 値の尺度・役割・component の層構造と、共有結合層を作らない方針
-- **Colors 〜 Components** — Colors・Typography・Layout & Spacing・Elevation & Depth・Shapes・Components の仕様の章。このシステムの設計判断を扱い、フロントマターが機械可読な定義、章本文がその意味を示す
+- **Colors 〜 Components** — 仕様章群（Shapes と Components の間に Voice & Content Strategy を含む）。このシステムの設計判断を扱い、フロントマターが機械可読な定義、章本文がその意味を示す
+- **Iteration Guide** — 正を使って画面を組む手順
+- **Known Gaps** — 正が決めていないことと、決める場所
 - **Do's and Don'ts** — 原則とトークンを画面へ適用するときの用法のガードレール
 - **Maintenance** — このファイル自体の保守方針
+
+Motion の章は設けず、フロントマターの `omitted` で省略を宣言する。
 
 ## 造形の原則
 
@@ -425,7 +432,7 @@ components:
 
 ## デザイントークンの層
 
-このシステムの設計判断。上部の YAML フロントマターが機械可読な定義、Colors から Components までの章がその意味。用法は Do's and Don'ts、保守は Maintenance が扱う。
+このシステムの設計判断。上部の YAML フロントマターが機械可読な定義、Colors から Components までの章がその意味。用法は Do's and Don'ts、画面を組む手順は Iteration Guide、正が決めていないことは Known Gaps、保守は Maintenance が扱う。
 
 トークンは層をなす。**値の尺度（primitive）→ 役割 → component**。フロントマターは層の順、本文の章は仕様の章順。Roles は色の役割なので Colors に置く。意味（値を選ぶ理由・同時に変わる範囲）は役割の層で発生し、component の層で完成する。
 
@@ -552,6 +559,14 @@ card も component 行を持たない。内側の余白 `md` は上下だけで 
 
 見える境界を持つ component（screen / note / card / input）は `-border-width` の行でこの段を参照する。色は、操作部品として使う card / input の縁には隣接色とのコントラストが 3:1 以上となる段を使い、screen / note の縁には `neutral` 等の淡い段を使う。
 
+## Voice & Content Strategy
+
+- UI の文は敬体にする（例: `保存しました。`）
+- 操作の文言は結果を表す短い動詞句にする（例: `本を追加`・`読み終えた`）。`OK`・`送信` のような汎用語は使わない
+- 状態は色だけで伝えず、文言で示す（link の「色だけでリンクを示さない」と同じ考え）
+- エラーの文言には、何が失敗したかと次の操作を書く
+- 口調と用語はプロジェクトで決める（Known Gaps）
+
 ## Components
 
 値が一意に決まるのは component・部位・役割が揃った点で、ここが**意味の完成点**である。名前から値は導出できないため、1行ずつ明示定義する。トークンは **component（variant があれば variant まで）を単位に完結して定義し、variant 間で行を共有しない**。束ねてよいのは変更理由の共有が確認できた行だけ（共有結合層の条件）。横断で使う component のトークンだけを foundation に置き、プロジェクト固有の component はここへ足さず、消費側で役割層トークン・各尺度を参照して定義する。
@@ -560,14 +575,15 @@ card も component 行を持たない。内側の余白 `md` は上下だけで 
 - **paragraph** — 本文の段落。非色は `text-typography`（=`body-regular`）・`indent-spacing`（=`md`。全角の字下げ）。段落の間は空けない
 - **heading** — 見出し。variant は `display` / `strong` / `regular`。非色は `text-typography` と `block-size-spacing`（行取りの領域）。値は variant の順に `display-strong` / `heading-strong` / `heading-regular` と `3xl` / `2xl` / `xl`
 - **link** — 本文中の遷移。部位は `text` のみで、書体・サイズは周囲の文に従う（トークンを持たない）。下線を保ち、色だけでリンクを示さない。link の state は `hover` / `active` / `focus`。`visited` は定義しない。慣習の紫に対応する色相族が尺度に無く、`visited` を区別する必要が生じたら族ごと追加する
-- **icon** — 文中・UI 部品内の図像。色の行は持たず、置かれた component の `on-…-color` を使う。たとえば段落では `on-screen-color`、button の中では `on-button-<variant>-color`、note の中では `on-note-<variant>-color`。サイズは決定を持たない — どの大きさが要るかは用途の要件で、消費側の範囲。どのグリフ（意味→形の対応）が必要かもプロジェクト固有の要件なので、グリフの語彙・セット選定は正では決めない。アイコンを必要とするプロジェクトは、グリフ名をローカル CSS へ直書きしない。**まず自プロジェクトの DESIGN.md の `components` に `icon-<意味>-glyph` トークンを定義し、それを消費する**。値はグリフを一意に指す ID（例 `lucide:thumbs-up`）。プロジェクト内では描画スタイルの揃った1セットから選び、混在させない（反復）。装飾目的のアイコンは支援技術から隠す（`aria-hidden`）
+- **icon** — 文中・UI 部品内の図像。色の行は持たず、置かれた component の `on-…-color` を使う。サイズとグリフの語彙・セットは Known Gaps で扱う。プロジェクトで使う場合は `icon-<意味>-glyph` の行を定義し、値にはグリフを一意に指す ID（例 `lucide:thumbs-up`）を使う。描画スタイルの揃った1 セットから選び、混在させない。装飾目的のアイコンは支援技術から隠す（`aria-hidden`）。手順は Iteration Guide に従う
+- **image** — 書影・写真などの画像。正はトークンを持たない。縦横比は中身のドメインで決まり、たとえば書影は文庫判の 1:√2 である。画像を使うプロジェクトは、自分の DESIGN.md の `components` に縦横比・面の色・中身の色の行を定義する（手順は Iteration Guide）。装飾の画像は `aria-hidden` にする。`card-rounded` など他の component の行は借りない
 - **button** — 操作。variant は役割そのもの（`primary` / `danger` / `neutral`）。中身の色は `on-button-<variant>-color`。背景の色の部位は `surface`。非色は `text-typography`=`label`・`rounded`=`md`・`padding-block`/`padding-inline`=`2xs`/`sm`・`target-size`=`minimum`。button の state は `hover` / `active` / `focus` / `disabled`
 - **note** — 状態の告知面。variant は状態役割（`success` / `warning` / `danger` / `neutral`）。中身の色は `on-note-<variant>-color`。ほかの色の部位は `surface` / `border`。非色は `text-typography`（=`body-weak`）・`rounded`（=`md`）・`border-width`（=`thin`）。余白は `padding-block` / `padding-inline`（=`2xs` / `sm`）
 - **list** — 項目の集まり。variant は項目の並ぶ向きで、`vertical`（縦に積む）/ `horizontal`（横に並べ、置き場所に収まらなければ折り返す）。定義するのは並ぶ向きだけで、項目の大きさや見た目は項目の側が決める。トークンは持たない
 - **card** — 1つの対象を要約し、その対象への操作の入り口となるまとまり。幅は、置かれたレイアウトのグリッドの列が決める（要約の中身からは決めない）。中身の色は `on-card-color`、控えめな段は `on-card-muted-color`。card 自身が操作部品のときは、state として `hover` / `active` を持ち、`border` の色で示す。部位は `surface` / `border`。screen の地からの分離は `surface` の地と `border` で示す（Elevation & Depth の面の分離）。非色は `rounded`（=`md`）・`border-width`（=`thin`）・`padding`（=`md`）
 - **badge** — 小さな状態表示。variant は状態役割（note と同じ4種）。中身の色は `on-badge-<variant>-color`。背景の色の部位は `surface`。非色は `text-typography`（=`caption-weak`）、`rounded`（=`sm`。Shapes の「小要素」）。余白は `padding-block` / `padding-inline`（=`2xs` / `sm`）
 - **input** — 入力欄。中身の色は `on-input-color`。ほかの色の部位は `surface` / `border` / `placeholder`。非色は `text-typography`=`body-regular`・`rounded`=`sm`・`border-width`=`thin`・`target-size`=`minimum`。余白は `padding-block` / `padding-inline`（=`2xs` / `sm`）。input の state は `hover` / `focus` / `disabled` / `invalid`
-- **loading** — クライアントサイドで要素が後から届くまでの待機表示（spinner / skeleton / progress）。この component を持つことは「その読み込みが必須だ」という要件の主張であり、見た目の選択ではない。横断で非同期に届く要素は無いので、正はトークンを持たない。プロジェクトが定義するのは、何が・どこから（API / 遅延読み込み）・どの契機で後から届くかを示せたときに限る。示せたら自プロジェクトの DESIGN.md の `components` に `loading-*` を定義する。示せないなら作らない。待機表示は要素ごとに置き、後から届かない要素まで画面全体で覆わない
+- **loading** — クライアントサイドで要素が後から届くまでの待機表示（spinner / skeleton / progress）。定義は読み込みが必須だという要件の主張であり、見た目の選択ではない。横断で非同期に届く要素は無いため、正はトークンを持たない。何が・どこから・どの契機で後から届くかを示せるときに限り定義し、示せないなら作らない。待機表示は要素ごとに置き、後から届かない要素まで画面全体で覆わない。定義の手順は Iteration Guide に従う
 
 値の参照先は、その値種別に役割が定義されているかで変わる。**色は役割層トークンを経由し、primitive を直接参照しない**。族の付け替えを `roles` の1行に閉じ、component に色相族を知らせないためである。**typography / rounded / spacing / border-width / target-size は尺度のキーを直接参照する**。これらの値種別にはまだ役割を定義しておらず、経由すべき役割層トークンが存在しない（Colors 章の Roles）。cursor は尺度を持たず、CSS cursor の値を直接書く。
 
@@ -606,7 +622,6 @@ state 間の差に 3:1 は要らない。
 
 ### Do
 
-- 画面を組む前に[作例](https://github.com/cancer/design-system/tree/main/examples)を読み、原則とトークンの当て方を作例に揃える
 - `primary`（強調の役割）は主要アクション1つに集中させる。画面内で多用すると主張が薄まる
 - 縦に要素を積む間は、セクションの間を `3xl`、まとまり同士を `lg` とし、まとまりの中は空けない。本文の行の位置を崩さない
 - 書体は sans（`system-ui`）+ mono（`code` の `ui-monospace`）の2種に留める。強調は太さ（`fontWeight`）と大きさで作る
@@ -621,17 +636,36 @@ state 間の差に 3:1 は要らない。
 - 値が同じだからと、別の適用対象のトークンを借りない（例: input の縁に `screen-border-color` を使う）。値の一致は意味の一致を保証せず、借り先の変更に巻き込まれる
 - フォーカスリングを変更しない。`outline: none` で消すことも、独自色への塗り替えもしない（既定＝UA 責務、変更＝作者が 3:1 を負う）
 
+## Iteration Guide
+
+正を使って画面を組むエージェントの手順であり、正そのものの保守は Maintenance が扱う。
+
+1. 画面を組む前に[作例](https://github.com/cancer/design-system/tree/main/examples)を読み、原則とトークンの当て方を作例に揃える
+2. 値は component の行から引く。生の 16 進カラーや px 値を component に直書きせず、トークン経由で引く
+3. 未定義の variant・state・色・component（icon / loading / image / 動きなど）は、その場で作らない。自プロジェクトの DESIGN.md の `components` に行を定義してから使う。色の行は役割層トークンから選び、他の component の行を借りない
+4. 正が決めていないことは Known Gaps で確かめ、3 と同じ手順で定義する
+
+## Known Gaps
+
+正が決めていないことを示す。各項目は自プロジェクトの DESIGN.md で決め、手順は Iteration Guide に従う。
+
+- **icon** — サイズは用途の要件で決まり、グリフの語彙とセットはプロジェクト固有の要件である。自プロジェクトの DESIGN.md の `components` に `icon-<意味>-glyph` の行を定義する
+- **loading** — 横断で非同期に届く要素は無いため、正はトークンを持たない。定義条件は Components 章の loading の項目に従い、自プロジェクトの DESIGN.md の `components` に定義する
+- **image** — 縦横比・面の色・中身の色は画像のドメインで決まる。使う場合は自プロジェクトの DESIGN.md の `components` にこれらの行を定義する
+- **navigation** — 構成はプロジェクトごとに大きく異なり、横断 component に当たらない。list の `horizontal` と link で組める。畳み方は画面幅の扱いに依存するため、自プロジェクトの DESIGN.md で決める
+- **画面幅** — ブレークポイントの値、コンテンツの最大幅、行長、ナビの畳み方、列の最小幅は画面や内容で変わる。自プロジェクトの DESIGN.md で決め、Layout & Spacing 章の「グリッドと画面幅」を参照する
+- **動き** — 正の component は動きを持たず、フロントマターの `omitted` で宣言している。動きが要る場合は自プロジェクトの DESIGN.md で定義し、`prefers-reduced-motion` を尊重する
+- **文言の口調と用語** — 利用者と扱う領域で決まる。自プロジェクトの DESIGN.md で決め、Voice & Content Strategy 章の横断の規則を守る
+
 ## Maintenance
 
-このファイル自体の運用ルール（デザインの見た目ではなく、システムの保守方針）。
+このファイル自体の運用ルール（デザインの見た目ではなく、システムの保守方針）。画面を組む手順は Iteration Guide、正が決めていないことは Known Gaps が扱う。
 
 - このファイルは、primitive スケール・role→スケール参照・**横断 component のトークン**（意味の完成点）を持つ。役割と component の間の共有結合層（semantic 層）は、複数 component が変更理由を共有する行が現れるまで作らない。プロジェクト固有の component は消費側に属し、ここへ足さない
 - トークンを**足す**基準は「抽象的な役割を名指すか」。ドメインに依存しない設計上の役割（変更理由を1つ持つ知識の単位）なら、使用が1箇所でも足す。使用箇所の数・場所は基準にしない。特定ドメイン・用途に固有の具体指示は、値が2箇所以上で一致してもトークンにしない（それはローカルCSSへ）
 - component トークンの値は、色なら役割層トークン（`<役割>-color-<段>`）を参照し、primitive を直接参照しない。非色は尺度のキーを直接参照する（typography / rounded / spacing / border-width / target-size）。役割を定義していない値種別には、経由すべき役割層トークンが無い。cursor は尺度を持たず、CSS cursor の値を直接書く
-- プロジェクトがアイコン（グリフ）を必要とするときは、グリフ名をローカル CSS へ直書きしない。まずプロジェクト側 DESIGN.md の `components` に `icon-<意味>-glyph` トークンを定義してから消費する。グリフの語彙はプロジェクト固有の要件なので、この正へは足さない
 - theme・state をトークン名へ焼き付けず（`-dark` のように）、component トークンのキーで表す
 - 文字色×地色は 4.5:1、操作部品の手がかり×隣接色は 3:1 を満たすことを検証する
 - プロジェクト固有の微調整は、そのプロジェクトのローカルCSSで吸収する。ここには持ち込まない
-- 生の16進カラーや px 値をコンポーネントに直書きしない。トークン経由で引く
 - 正リポジトリ（cancer/design-system）の DESIGN.md は1プロジェクトの都合で書き換えない。横断でコピーされる正のため、変更は全プロジェクトへ波及する前提で扱う。コピー先の DESIGN.md の書き換えはこの制約の対象外
 - Web の UI デザインの根拠には、Web の UI デザインで使われているものだけを使う
