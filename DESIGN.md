@@ -98,6 +98,11 @@ typography:
     fontSize: 0.889rem
     fontWeight: 500
     lineHeight: 1.75
+  code:
+    fontFamily: ui-monospace, monospace
+    fontSize: 1rem
+    fontWeight: 400
+    lineHeight: 1.75
 rounded:
   sm: 0.25rem
   md: 0.5rem
@@ -445,12 +450,26 @@ typography のトークンは、色と違い**最初から適用対象（文章�
 
 - 名前は `{階層}-{目立ち方}`（社内方針）。階層は `display` / `heading` / `body` / `caption`、目立ち方は `strong` / `regular` / `weak`。大小ではなく目立ち方で名付けるので、スケールを作り直しても名前を保てる。用途のない組み合わせは作らない
 - UI 部品のラベル用に `label` を足す。`body-weak` を強調したもので、サイズと行高は `body-weak` と同じ、太さだけ 500
+- コード（ソースコード・識別子など）の表示には `code` を使う。`label` と同じく適用対象を名指す例外なので、`{階層}-{目立ち方}` の命名には従わない。サイズ・太さ・行高は `body-regular` と同じ。段は n 8 で空き段を消費せず、行高の比率 1.75 を保ってボックス組を崩さない。`fontFamily` は `ui-monospace, monospace`。`system-ui` と同じく OS ネイティブの書体に委ね、読み込みコスト0。`ui-monospace` に対応するブラウザは限られ、非対応のブラウザでは汎用ファミリー `monospace` に落ちる
 - `fontSize` は調和数列型で生成する（社内方針「Webの文字サイズスケールの選定方針」）。日本語本文が中心で、ボックス組と縦方向のリズムを重視するため。式は `X_n = B × h / n`、パラメーターは本文の基準サイズ B = 16px（1rem）、本文の段 h = 8。値は小数点第3位で丸め、それより粗く整数へ寄せない
 - 候補は n = 2〜10 の9段。大きい側は n 2: 4rem、3: 2.667rem、4: 2rem、5: 1.6rem、6: 1.333rem。小さい側は n 7: 1.143rem、8: 1rem、9: 0.889rem、10: 0.8rem。採用は方針の初期値に従う。見出しは display-strong = n 3、heading-strong = n 5、heading-regular = n 7。本文は body-regular = n 8、小さな文字は caption-weak = n 10。body-weak と label には本文より一段小さい文字が要るので、空き段の n 9 を当てた。未採用の空き段は n 2・4・6。サイズを足すときは、先にこの空き段から選ぶ
 - 全角ベタ組みでは、異なるサイズの文字列の幅が字数ごとに揃う（本文8字 = display-strong 3字 = caption-weak 10字）
 - `lineHeight` は 1 + 行間（em）。本文（body-regular）の行間は 0.75em（1.75）。JLREQ §2.4.2 は本文の行間を「二分アキ以上、全角アキ以下」とし、行長が35字を超えるなら全角寄りにする。行長はこのファイルで決めないため、範囲の中央を既定にする。欧文の行間（三分アキ以下）より広いのは、和文と欧文の文字設計の違いによる
 - 本文以外も同じ比率（1.75）にする。行高の比率が揃っていれば、n 段のサイズで n 行組んだ高さが本文 8 行と一致し、ボックス組が成り立つ（社内方針）。JLREQ は見出しの折り返しや注の行間を本文より詰めるとする（§4.1.6、§4.2.5）。このシステムはボックス組を優先する
 - 字間はベタ組（JLREQ §2.1.3）。欧文の見出しで行う字間の詰め（負の `letterSpacing`）は持たない
+
+### トークンと用途
+
+| トークン | 用途 | 参照する component の行 |
+| --- | --- | --- |
+| `display-strong` | display の見出し | `heading-display-text-typography` |
+| `heading-strong` | strong の見出し | `heading-strong-text-typography` |
+| `heading-regular` | regular の見出し | `heading-regular-text-typography` |
+| `body-regular` | 段落・入力欄の文字 | `paragraph-text-typography`、`input-text-typography` |
+| `body-weak` | note の状態告知 | `note-success-text-typography`、`note-warning-text-typography`、`note-danger-text-typography`、`note-neutral-text-typography` |
+| `caption-weak` | badge の小さな状態表示 | `badge-success-text-typography`、`badge-warning-text-typography`、`badge-danger-text-typography`、`badge-neutral-text-typography` |
+| `label` | button の文字 | `button-primary-text-typography`、`button-danger-text-typography`、`button-neutral-text-typography` |
+| `code` | コード・識別子などの表示 | なし |
 
 ## Layout & Spacing
 
@@ -551,7 +570,7 @@ state 間の差に 3:1 は要らない。
 - 画面を組む前に[作例](https://github.com/cancer/design-system/tree/main/examples)を読み、原則とトークンの当て方を作例に揃える
 - `primary`（強調の役割）は主要アクション1つに集中させる。画面内で多用すると主張が薄まる
 - 縦に要素を積む間は本文の行送りの段（`lg`〜`3xl`）から選び、本文の行の位置を崩さない
-- 書体は sans + mono の2種に留める。強調は太さ（`fontWeight`）と大きさで作る
+- 書体は sans（`system-ui`）+ mono（`code` の `ui-monospace`）の2種に留める。強調は太さ（`fontWeight`）と大きさで作る
 - 角丸は `rounded` スケールに揃える。近い要素で半径を変えない
 
 ### Don't
