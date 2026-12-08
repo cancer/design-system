@@ -151,7 +151,7 @@
         align-items: center;
         justify-content: center;
         justify-self: start;
-        cursor: pointer;
+        cursor: var(--button-neutral-cursor);
         margin-block-start: var(--spacing-lg);
         padding-block: var(--button-neutral-padding-block-spacing);
         padding-inline: var(--button-neutral-padding-inline-spacing);
@@ -168,6 +168,10 @@
 
       .book-card-action:active {
         background: var(--button-neutral-surface-color-active);
+      }
+
+      .book-card-action:disabled {
+        cursor: var(--button-neutral-cursor-disabled);
       }
     </style>
   </head>
