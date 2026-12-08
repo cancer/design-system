@@ -2,7 +2,9 @@
 
 個人プロジェクト横断で使う自分用デザインシステムの正（source of truth）リポジトリ。
 
-`DESIGN.md` がデザイントークンの単一の正。各プロジェクトはこの `DESIGN.md` をルートへコピーして使う。配布物は `DESIGN.md` 1 枚で、生成器（`scripts/`）・`catalog.html`・`examples/` はこのリポジトリに属し、配らない。
+`DESIGN.md` がデザイントークンの単一の正。各プロジェクトはこの `DESIGN.md` をルートへコピーして使う（コピー先はプロジェクト都合で書き換えてよい）。配布物は `DESIGN.md` 1 枚で、生成器（`scripts/`）・`catalog.html`・`examples/`・スキル（`.claude/skills/`）はこのリポジトリに属し、配らない。配布先はコピーした `DESIGN.md` を仕様として読む。
+
+`DESIGN.md` はツールにもマシンにも依存しない仕様として保つ。コマンドやローカルパスは `DESIGN.md` に書かず、この README に書く。
 
 ## 中身
 
@@ -14,7 +16,7 @@
 ## コマンド
 
 - `npm run build:catalog` — `DESIGN.md` から `catalog.html` と `examples/tokens.css` を作り直す。`DESIGN.md` のトークンを変えたら必ず実行する
-- `npm run check:contrast` — 文字色×地色（4.5:1）と、card / input の縁×隣接色（3:1）を検証する
+- `npm run check:contrast` — 文字色×地色（4.5:1）と、card / input の縁×隣接色（3:1）を検証する。色のペアを足す・変えたら実行する。`disabled` は WCAG の inactive 例外で対象外
 - `npm run lint:md` / `npm run lint` — Markdown（rumdl）と文章（textlint）の lint
 - `npm run lint:md:fix` / `npm run lint:fix` — 自動修正
 - `npm run preview` — `catalog.html` と `examples/` だけを `127.0.0.1:8791` で配信する。ポートは `PREVIEW_PORT` で変えられる
