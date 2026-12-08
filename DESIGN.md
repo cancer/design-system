@@ -141,7 +141,7 @@ components:
   # 色の行は theme だけ、または state × theme の形にする。
   # 値は役割層トークン <役割>-color-<段> への参照。primitive は直接参照しない。
   # 色でない行は文字列、または state だけの形にする。
-  # typography / rounded / spacing / shadow / border-width は尺度のキーを参照する。
+  # typography / rounded / spacing / shadow / border-width / target-size は尺度のキーを参照する。
   # cursor は尺度を持たず、CSS cursor のキーワードを値にする。
   on-screen-color:
     light: neutral-color-900
@@ -198,6 +198,7 @@ components:
   button-primary-cursor:
     enabled: pointer
     disabled: default
+  button-primary-target-size: minimum
   button-danger-surface-color:
     enabled-light: danger-color-700
     enabled-dark: danger-color-500
@@ -219,6 +220,7 @@ components:
   button-danger-cursor:
     enabled: pointer
     disabled: default
+  button-danger-target-size: minimum
   button-neutral-surface-color:
     enabled-light: neutral-color-200
     enabled-dark: neutral-color-800
@@ -240,6 +242,7 @@ components:
   button-neutral-cursor:
     enabled: pointer
     disabled: default
+  button-neutral-target-size: minimum
   note-success-surface-color:
     light: success-color-100
     dark: success-color-950
@@ -383,6 +386,7 @@ components:
   input-rounded: sm
   input-padding-block-spacing: 2xs
   input-padding-inline-spacing: sm
+  input-target-size: minimum
 ---
 
 # Personal Design System
@@ -470,6 +474,24 @@ typography のトークンは、色と違い**最初から適用対象（文章�
 - 行送り方向（`padding-block`）は字面から二分アキを取る。そのため、CSS の行の高さに含まれるハーフレディング（(lineHeight − 1) / 2）を差し引く。行間はすべて 1.75 なので、0.5 − 0.375 = 八分アキ（`2xs`）になる
 - card は複数の段落や見出しを含むため、表のこまの規定は当てはまらない。内側は全角アキ（`md`。card の文字は本文なので 1rem）とする。これは資料に根拠のない既定値で、目視で調整してよい
 
+### タッチターゲット
+
+操作部品の最小寸法は WCAG 2.5.8 Target Size (Minimum)（AA）の 24×24 CSS px とする。コントラストと同じく AA を採る。
+WCAG 2.5.5 Target Size (Enhanced)（AAA）の 44×44 CSS px は採らない。今の button の高さは余白から約 28px で決まる。44px にすると、この高さを上書きするためである。
+
+`target-size` はフロントマター仕様に該当する型がないため、`border-width` と同じくここで値を定義する。
+段名 `minimum` は WCAG の基準名 `Target Size (Minimum)` から取った。
+
+```css
+--target-size-minimum: 24px;
+```
+
+部品の寸法は今のとおり `padding-block` / `padding-inline` から決まり、`target-size` は最小寸法の下限だけを持つ。
+button の各 variant と input は component 行で段を参照する。CSS では、その値を `min-block-size` と `min-inline-size` に当てる。
+
+link は component 行を持たない。文中のリンクは WCAG 2.5.8 の Inline 例外に該当し、周囲の行の高さに従うためである。
+card も component 行を持たない。内側の余白 `md` は上下だけで 2em（本文は 1rem のため 32px）となり、常に 24px を超えるためである。
+
 ## Elevation & Depth
 
 影は3段。フロントマター仕様に elevation 型が無いため、値はここで定義する。
@@ -503,15 +525,15 @@ typography のトークンは、色と違い**最初から適用対象（文章�
 - **heading** — 見出し。variant は `display` / `strong` / `regular`。非色は `text-typography` と `block-size-spacing`（行取りの領域）。値は variant の順に `display-strong` / `heading-strong` / `heading-regular` と `3xl` / `2xl` / `xl`
 - **link** — 本文中の遷移。部位は `text` のみで、書体・サイズは周囲の文に従う（トークンを持たない）。下線を保ち、色だけでリンクを示さない。link の state は `hover` / `active` / `focus`。`visited` は定義しない。慣習の紫に対応する色相族が尺度に無く、`visited` を区別する必要が生じたら族ごと追加する
 - **icon** — 文中・UI 部品内の図像。色の行は持たず、置かれた component の `on-…-color` を使う。たとえば段落では `on-screen-color`、button の中では `on-button-<variant>-color`、note の中では `on-note-<variant>-color`。サイズは決定を持たない — どの大きさが要るかは用途の要件で、消費側の範囲。どのグリフ（意味→形の対応）が必要かもプロジェクト固有の要件なので、グリフの語彙・セット選定は正では決めない。アイコンを必要とするプロジェクトは、グリフ名をローカル CSS へ直書きしない。**まず自プロジェクトの DESIGN.md の `components` に `icon-<意味>-glyph` トークンを定義し、それを消費する**。値はグリフを一意に指す ID（例 `lucide:thumbs-up`）。プロジェクト内では描画スタイルの揃った1セットから選び、混在させない（反復）。装飾目的のアイコンは支援技術から隠す（`aria-hidden`）
-- **button** — 操作。variant は役割そのもの（`primary` / `danger` / `neutral`）。中身の色は `on-button-<variant>-color`。背景の色の部位は `surface`。非色は `text-typography`（=`label`）・`rounded`（=`md`）・`padding-block` / `padding-inline`（=`2xs` / `sm`）。button の state は `hover` / `active` / `focus` / `disabled`
+- **button** — 操作。variant は役割そのもの（`primary` / `danger` / `neutral`）。中身の色は `on-button-<variant>-color`。背景の色の部位は `surface`。非色は `text-typography`=`label`・`rounded`=`md`・`padding-block`/`padding-inline`=`2xs`/`sm`・`target-size`=`minimum`。button の state は `hover` / `active` / `focus` / `disabled`
 - **note** — 状態の告知面。variant は状態役割（`success` / `warning` / `danger` / `neutral`）。中身の色は `on-note-<variant>-color`。ほかの色の部位は `surface` / `border`。非色は `text-typography`（=`body-weak`）・`rounded`（=`md`）・`border-width`（=`thin`）。余白は `padding-block` / `padding-inline`（=`2xs` / `sm`）
 - **list** — 項目の集まり。variant は項目の並ぶ向きで、`vertical`（縦に積む）/ `horizontal`（横に並べ、置き場所に収まらなければ折り返す）。定義するのは並ぶ向きだけで、項目の大きさや見た目は項目の側が決める。トークンは持たない
 - **card** — 1つの対象を要約し、その対象への操作の入り口となるまとまり。幅は、置かれたレイアウトのグリッドの列が決める（要約の中身からは決めない）。中身の色は `on-card-color`、控えめな段は `on-card-muted-color`。card 自身が操作部品のときは、state として `hover` / `active` を持ち、`border` の色で示す。部位は `surface` / `border`。非色は `rounded`（=`md`）・`border-width`（=`thin`）・`padding`（=`md`）・`shadow`（=`sm`。Elevation の「面の分離」に対応）
 - **badge** — 小さな状態表示。variant は状態役割（note と同じ4種）。中身の色は `on-badge-<variant>-color`。背景の色の部位は `surface`。非色は `text-typography`（=`caption-weak`）、`rounded`（=`sm`。Shapes の「小要素」）。余白は `padding-block` / `padding-inline`（=`2xs` / `sm`）
-- **input** — 入力欄。中身の色は `on-input-color`。ほかの色の部位は `surface` / `border` / `placeholder`。非色は `text-typography`（=`body-regular`）・`rounded`（=`sm`）・`border-width`（=`thin`）。余白は `padding-block` / `padding-inline`（=`2xs` / `sm`）。input の state は `hover` / `focus` / `disabled` / `invalid`
+- **input** — 入力欄。中身の色は `on-input-color`。ほかの色の部位は `surface` / `border` / `placeholder`。非色は `text-typography`=`body-regular`・`rounded`=`sm`・`border-width`=`thin`・`target-size`=`minimum`。余白は `padding-block` / `padding-inline`（=`2xs` / `sm`）。input の state は `hover` / `focus` / `disabled` / `invalid`
 - **loading** — クライアントサイドで要素が後から届くまでの待機表示（spinner / skeleton / progress）。この component を持つことは「その読み込みが必須だ」という要件の主張であり、見た目の選択ではない。横断で非同期に届く要素は無いので、正はトークンを持たない。プロジェクトが定義するのは、何が・どこから（API / 遅延読み込み）・どの契機で後から届くかを示せたときに限る。示せたら自プロジェクトの DESIGN.md の `components` に `loading-*` を定義する。示せないなら作らない。待機表示は要素ごとに置き、後から届かない要素まで画面全体で覆わない
 
-値の参照先は、その値種別に役割が定義されているかで変わる。**色は役割層トークンを経由し、primitive を直接参照しない**。族の付け替えを `roles` の1行に閉じ、component に色相族を知らせないためである。**typography / rounded / spacing / shadow / border-width は尺度のキーを直接参照する**。これらの値種別にはまだ役割を定義しておらず、経由すべき役割層トークンが存在しない（Colors 章の Roles）。cursor は尺度を持たず、CSS cursor の値を直接書く。
+値の参照先は、その値種別に役割が定義されているかで変わる。**色は役割層トークンを経由し、primitive を直接参照しない**。族の付け替えを `roles` の1行に閉じ、component に色相族を知らせないためである。**typography / rounded / spacing / shadow / border-width / target-size は尺度のキーを直接参照する**。これらの値種別にはまだ役割を定義しておらず、経由すべき役割層トークンが存在しない（Colors 章の Roles）。cursor は尺度を持たず、CSS cursor の値を直接書く。
 
 行は条件ごとに値を持つ。条件には theme の `light` / `dark` と、state の `enabled` / `hover` / `disabled` などがある。
 条件の名前はトークン名に含めず、キーで表す。
@@ -569,7 +591,7 @@ state 間の差に 3:1 は要らない。
 
 - このファイルは、primitive スケール・role→スケール参照・**横断 component のトークン**（意味の完成点）を持つ。役割と component の間の共有結合層（semantic 層）は、複数 component が変更理由を共有する行が現れるまで作らない。プロジェクト固有の component は消費側に属し、ここへ足さない
 - トークンを**足す**基準は「抽象的な役割を名指すか」。ドメインに依存しない設計上の役割（変更理由を1つ持つ知識の単位）なら、使用が1箇所でも足す。使用箇所の数・場所は基準にしない。特定ドメイン・用途に固有の具体指示は、値が2箇所以上で一致してもトークンにしない（それはローカルCSSへ）
-- component トークンの値は、色なら役割層トークン（`<役割>-color-<段>`）を参照し、primitive を直接参照しない。非色（typography / rounded / spacing / shadow / border-width）なら尺度のキー（`md` / `body-weak` 等）を直接参照する。役割を定義していない値種別には、経由すべき役割層トークンが無い。cursor は尺度を持たず、CSS cursor の値を直接書く
+- component トークンの値は、色なら役割層トークン（`<役割>-color-<段>`）を参照し、primitive を直接参照しない。非色は尺度のキーを直接参照する（typography / rounded / spacing / shadow / border-width / target-size）。役割を定義していない値種別には、経由すべき役割層トークンが無い。cursor は尺度を持たず、CSS cursor の値を直接書く
 - プロジェクトがアイコン（グリフ）を必要とするときは、グリフ名をローカル CSS へ直書きしない。まずプロジェクト側 DESIGN.md の `components` に `icon-<意味>-glyph` トークンを定義してから消費する。グリフの語彙はプロジェクト固有の要件なので、この正へは足さない
 - theme・state をトークン名へ焼き付けず（`-dark` のように）、component トークンのキーで表す
 - 文字色×地色は 4.5:1、操作部品の手がかり×隣接色は 3:1 を満たすことを検証する
