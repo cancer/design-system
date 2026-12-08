@@ -330,6 +330,7 @@ const TYPE_SAMPLE = {
   "body-weak": "補助本文。注釈やメタ情報など、主たる本文の一段下の情報に。",
   "caption-weak": "キャプション。図表の説明やタイムスタンプなど最小の補助テキスト。",
   label: "ラベル。ボタン・フォームラベル等の1行 UI テキスト。",
+  code: "コード。const total = items.length; // 等幅で桁と記号を揃える",
 };
 const SHADOW_USE = { sm: "面の分離", md: "浮いた要素", lg: "モーダル" };
 
